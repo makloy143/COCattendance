@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ButtonLink } from "@/components/button-link";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,14 @@ import {
 } from "@/components/ui/table";
 import { ResponsiveTableShell } from "@/components/responsive-table-shell";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { StudentAvatar } from "@/components/student-avatar";
 import { AttendanceActions } from "@/components/attendance-actions";
 import { StudentQrCard } from "@/components/student-qr-card";
@@ -77,6 +85,9 @@ type StudentProfile = {
   canResetAttendance?: boolean;
 };
 
+// What the super admin is about to clear: one history row, or all of it.
+type ClearTarget = { kind: "record"; record: AttendanceRecord } | { kind: "all" };
+
 export default function StudentProfilePage({
   params,
 }: {
@@ -86,9 +97,10 @@ export default function StudentProfilePage({
   const [studentId, setStudentId] = useState<string>("");
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [clearTarget, setClearTarget] = useState<ClearTarget | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   const loadStudent = useCallback(async (id: string) => {
-    setLoading(true);
     const response = await fetch(`/api/students/${id}`);
     if (!response.ok) {
       toast.error("Student not found");
@@ -119,6 +131,38 @@ export default function StudentProfilePage({
       loadStudent(student.id);
     }
   }
+
+  async function confirmClear() {
+    if (!student || !clearTarget) return;
+    setClearing(true);
+    try {
+      const response = await fetch("/api/attendance/history", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          clearTarget.kind === "all"
+            ? { studentId: student.id, all: true }
+            : { studentId: student.id, recordId: clearTarget.record.id }
+        ),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast.error(data.error ?? "Failed to clear attendance history");
+        return;
+      }
+
+      toast.success(data.message);
+      setClearTarget(null);
+      await loadStudent(student.id);
+    } catch {
+      toast.error("Failed to clear attendance history");
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  const canClearHistory = Boolean(student?.canResetAttendance);
 
   if (loading || !student) {
     return <p className="text-sm text-muted-foreground">Loading profile...</p>;
@@ -255,13 +299,23 @@ export default function StudentProfilePage({
                 {formatTotalHours(student.totalMinutes ?? 0)}
               </span>
             </span>
+            {canClearHistory && student.attendance.length > 0 && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setClearTarget({ kind: "all" })}
+              >
+                <Trash2 className="size-4" />
+                Clear All
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
           {student.attendance.length === 0 ? (
             <p className="text-sm text-muted-foreground">No attendance records yet.</p>
           ) : (
-            <ResponsiveTableShell minWidthClassName="min-w-[560px]">
+            <ResponsiveTableShell minWidthClassName={canClearHistory ? "min-w-[660px]" : "min-w-[560px]"}>
               <Table>
               <TableHeader>
                 <TableRow>
@@ -269,6 +323,9 @@ export default function StudentProfilePage({
                   <TableHead>Time In</TableHead>
                   <TableHead>Time Out</TableHead>
                   <TableHead>Duration</TableHead>
+                  {canClearHistory && (
+                    <TableHead className="text-right">Actions</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -280,6 +337,20 @@ export default function StudentProfilePage({
                     <TableCell>
                       {formatDuration(record.timeIn, record.timeOut)}
                     </TableCell>
+                    {canClearHistory && (
+                      <TableCell className="text-right">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() =>
+                            setClearTarget({ kind: "record", record })
+                          }
+                        >
+                          <Trash2 className="size-4" />
+                          Clear
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -288,6 +359,62 @@ export default function StudentProfilePage({
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={clearTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !clearing) setClearTarget(null);
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Are you sure?</DialogTitle>
+            <DialogDescription>
+              {clearTarget?.kind === "record" ? (
+                <>
+                  This will clear the attendance record of {student.firstName}{" "}
+                  {student.lastName} for{" "}
+                  <span className="font-medium text-foreground">
+                    {formatDate(clearTarget.record.date)}
+                  </span>{" "}
+                  (Time in {formatTime(clearTarget.record.timeIn)}, time out{" "}
+                  {formatTime(clearTarget.record.timeOut)}, duration{" "}
+                  {formatDuration(
+                    clearTarget.record.timeIn,
+                    clearTarget.record.timeOut
+                  )}
+                  ). This cannot be undone.
+                </>
+              ) : (
+                <>
+                  This will clear{" "}
+                  <span className="font-medium text-foreground">
+                    all attendance history
+                  </span>{" "}
+                  of {student.firstName} {student.lastName}, including records
+                  older than the ones listed here. This cannot be undone.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setClearTarget(null)}
+              disabled={clearing}
+            >
+              No
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmClear}
+              disabled={clearing}
+            >
+              {clearing ? "Clearing..." : "Yes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

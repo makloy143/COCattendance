@@ -130,6 +130,19 @@ export const attendanceResetSchema = z.object({
   studentId: z.string().min(1, "Student is required"),
 });
 
+// Clearing everything must be asked for explicitly with `all: true`, so a
+// request that merely forgets the record id can never wipe a whole history.
+export const attendanceHistoryClearSchema = z.union([
+  z.object({
+    studentId: z.string().min(1, "Student is required"),
+    recordId: z.string().min(1, "Attendance record is required"),
+  }),
+  z.object({
+    studentId: z.string().min(1, "Student is required"),
+    all: z.literal(true),
+  }),
+]);
+
 export const attendanceScanSchema = z.object({
   qrToken: z.string().min(1, "QR code is required"),
 });

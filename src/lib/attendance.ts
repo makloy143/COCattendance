@@ -249,3 +249,45 @@ export async function resetTodayAttendance(studentDbId: string) {
 
   return { message: "Attendance reset for today" };
 }
+
+/**
+ * Clears a student's attendance history: one record when `recordId` is given,
+ * otherwise every record the student has.
+ */
+export async function clearAttendanceHistory(
+  studentDbId: string,
+  recordId?: string
+) {
+  const student = await prisma.student.findUnique({
+    where: { id: studentDbId },
+    select: { id: true },
+  });
+
+  if (!student) {
+    throw new Error("Student not found");
+  }
+
+  if (recordId) {
+    const { count } = await prisma.attendanceRecord.deleteMany({
+      where: { id: recordId, studentId: studentDbId },
+    });
+
+    if (count === 0) {
+      throw new Error("Attendance record not found");
+    }
+
+    return { count, message: "Attendance record cleared" };
+  }
+
+  const { count } = await prisma.attendanceRecord.deleteMany({
+    where: { studentId: studentDbId },
+  });
+
+  return {
+    count,
+    message:
+      count === 0
+        ? "No attendance history to clear"
+        : `Attendance history cleared (${count} record${count === 1 ? "" : "s"})`,
+  };
+}
