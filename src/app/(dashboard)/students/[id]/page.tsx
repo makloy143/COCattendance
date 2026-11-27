@@ -299,7 +299,10 @@ export default function StudentProfilePage({
                 {formatTotalHours(student.totalMinutes ?? 0)}
               </span>
             </span>
-            {canClearHistory && student.attendance.length > 0 && (
+            {canClearHistory &&
+              (student.attendance.length > 0 ||
+                (student.stats?.lateCount ?? 0) > 0 ||
+                (student.stats?.absentCount ?? 0) > 0) && (
               <Button
                 variant="destructive"
                 size="sm"
@@ -383,7 +386,8 @@ export default function StudentProfilePage({
                     clearTarget.record.timeIn,
                     clearTarget.record.timeOut
                   )}
-                  ). This cannot be undone.
+                  ). That day will no longer count as late or absent. This
+                  cannot be undone.
                 </>
               ) : (
                 <>
@@ -392,7 +396,8 @@ export default function StudentProfilePage({
                     all attendance history
                   </span>{" "}
                   of {student.firstName} {student.lastName}, including records
-                  older than the ones listed here. This cannot be undone.
+                  older than the ones listed here, and reset the late and
+                  absent counts to zero. This cannot be undone.
                 </>
               )}
             </DialogDescription>

@@ -85,7 +85,11 @@ export async function GET(request: NextRequest) {
         const stats = computeStudentAttendanceStats(
           student.scheduleSlots,
           student.attendance,
-          { createdAt: student.createdAt }
+          {
+            createdAt: student.createdAt,
+            clearedThrough: student.attendanceClearedThrough,
+            clearedDates: student.attendanceClearedDates,
+          }
         );
 
         const {

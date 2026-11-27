@@ -80,6 +80,10 @@ model Student {
   faceDescriptor Json?
   isActive       Boolean               @default(true)
   createdAt      DateTime              @default(now())
+  // Days a super admin cleared from the attendance history. A cleared day with
+  // no record is left out of the late / absent tallies.
+  attendanceClearedThrough DateTime?
+  attendanceClearedDates   DateTime[]  @default([])
   attendance        AttendanceRecord[]
   scheduleSlots     StudentScheduleSlot[]
   idErrors          IdErrorRecord[]

@@ -71,6 +71,10 @@ export function computeStudentAttendanceStats(
   options?: {
     createdAt?: Date | string;
     now?: Date;
+    /** Every day up to and including this one was cleared by a super admin. */
+    clearedThrough?: Date | string | null;
+    /** Single days cleared by a super admin. */
+    clearedDates?: (Date | string)[] | null;
   }
 ): StudentAttendanceStats {
   const now = options?.now ?? new Date();
@@ -88,6 +92,15 @@ export function computeStudentAttendanceStats(
     totalMinutes += getDurationMinutes(record.timeIn, record.timeOut);
   }
 
+  // A cleared day with no record is wiped clean: it is neither late nor absent.
+  // If the student records attendance on it again, it counts as usual.
+  const clearedThroughTime = options?.clearedThrough
+    ? getManilaDayStart(options.clearedThrough).getTime()
+    : null;
+  const clearedDateKeys = new Set(
+    (options?.clearedDates ?? []).map((date) => formatManilaDateInput(date))
+  );
+
   let lateCount = 0;
   let absentCount = 0;
   let onTimeCount = 0;
@@ -103,6 +116,16 @@ export function computeStudentAttendanceStats(
     ) {
       const dateKey = formatManilaDateInput(cursor);
       const attendance = attendanceByDate.get(dateKey) ?? null;
+
+      if (
+        !attendance &&
+        ((clearedThroughTime != null &&
+          cursor.getTime() <= clearedThroughTime) ||
+          clearedDateKeys.has(dateKey))
+      ) {
+        continue;
+      }
+
       const { status } = evaluateStudentScheduleStatus(
         slots,
         attendance,

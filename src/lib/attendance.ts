@@ -252,7 +252,9 @@ export async function resetTodayAttendance(studentDbId: string) {
 
 /**
  * Clears a student's attendance history: one record when `recordId` is given,
- * otherwise every record the student has.
+ * otherwise every record the student has. The cleared days are remembered on
+ * the student so they drop out of the late / absent tallies instead of turning
+ * into absences.
  */
 export async function clearAttendanceHistory(
   studentDbId: string,
@@ -268,26 +270,40 @@ export async function clearAttendanceHistory(
   }
 
   if (recordId) {
-    const { count } = await prisma.attendanceRecord.deleteMany({
+    const record = await prisma.attendanceRecord.findFirst({
       where: { id: recordId, studentId: studentDbId },
+      select: { id: true, date: true },
     });
 
-    if (count === 0) {
+    if (!record) {
       throw new Error("Attendance record not found");
     }
 
-    return { count, message: "Attendance record cleared" };
+    await prisma.$transaction([
+      prisma.attendanceRecord.delete({ where: { id: record.id } }),
+      prisma.student.update({
+        where: { id: studentDbId },
+        data: { attendanceClearedDates: { push: record.date } },
+      }),
+    ]);
+
+    return { count: 1, message: "Attendance record cleared" };
   }
 
-  const { count } = await prisma.attendanceRecord.deleteMany({
-    where: { studentId: studentDbId },
-  });
+  const [{ count }] = await prisma.$transaction([
+    prisma.attendanceRecord.deleteMany({ where: { studentId: studentDbId } }),
+    prisma.student.update({
+      where: { id: studentDbId },
+      data: {
+        // Everything up to today is wiped, so the single days are redundant.
+        attendanceClearedThrough: getTodayStart(),
+        attendanceClearedDates: { set: [] },
+      },
+    }),
+  ]);
 
   return {
     count,
-    message:
-      count === 0
-        ? "No attendance history to clear"
-        : `Attendance history cleared (${count} record${count === 1 ? "" : "s"})`,
+    message: `Attendance history cleared (${count} record${count === 1 ? "" : "s"}), late and absent reset`,
   };
 }
