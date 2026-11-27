@@ -2,9 +2,6 @@ import { prisma } from "@/lib/db";
 import { getTodayStart } from "@/lib/date-utils";
 
 const MIN_TIME_OUT_INTERVAL_MINUTES = 30;
-// A kiosk keeps reading the same face or QR code for a few seconds, so a scan
-// right after a time out must not start the second session by accident.
-const MIN_KIOSK_SECOND_TIME_IN_MINUTES = 5;
 
 type AttendanceRecordTimes = {
   id: string;
@@ -50,19 +47,6 @@ function assertMinTimeOutInterval(timeIn: Date, now: Date) {
     );
     throw new Error(
       `Must wait at least ${MIN_TIME_OUT_INTERVAL_MINUTES} minutes after time in before timing out. Please wait ${remainingMinutes} more minute${remainingMinutes === 1 ? "" : "s"}.`
-    );
-  }
-}
-
-function assertKioskSecondTimeInGap(timeOut: Date, now: Date) {
-  const elapsedMinutes = (now.getTime() - timeOut.getTime()) / 60000;
-
-  if (elapsedMinutes < MIN_KIOSK_SECOND_TIME_IN_MINUTES) {
-    const remainingMinutes = Math.ceil(
-      MIN_KIOSK_SECOND_TIME_IN_MINUTES - elapsedMinutes
-    );
-    throw new Error(
-      `Time out already recorded. Please wait ${remainingMinutes} more minute${remainingMinutes === 1 ? "" : "s"} before timing in again.`
     );
   }
 }
@@ -150,10 +134,6 @@ async function recordAttendanceByStudentId(
 
   if (step === "done") {
     throw new Error("Attendance already completed for today");
-  }
-
-  if (step === "timeIn2" && existing?.timeOut) {
-    assertKioskSecondTimeInGap(existing.timeOut, now);
   }
 
   return applyStep(studentDbId, todayStart, existing, step, now);
