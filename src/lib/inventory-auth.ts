@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { getSession, isSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 const SESSION_COOKIE = "cociligan_inventory_session";
@@ -19,6 +20,8 @@ function getSecretKey() {
 export type InventorySessionPayload = {
   inventoryAdminId: string;
   username: string;
+  // Set when the attendance portal's super admin signed in here.
+  superAdminId?: string;
 };
 
 export async function verifyInventoryCredentials(
@@ -26,19 +29,38 @@ export async function verifyInventoryCredentials(
   password: string
 ) {
   const admin = await prisma.inventoryAdmin.findUnique({ where: { username } });
-  if (!admin) return null;
+  if (admin && (await bcrypt.compare(password, admin.passwordHash))) {
+    return { id: admin.id, username: admin.username, superAdminId: undefined };
+  }
 
-  const valid = await bcrypt.compare(password, admin.passwordHash);
-  if (!valid) return null;
+  // The attendance portal's super admin can sign in here with the same
+  // username and password. Department admins cannot.
+  const superAdmin = await prisma.admin.findUnique({ where: { username } });
+  if (
+    superAdmin &&
+    superAdmin.role === "SUPER_ADMIN" &&
+    (await bcrypt.compare(password, superAdmin.passwordHash))
+  ) {
+    return {
+      id: `super:${superAdmin.id}`,
+      username: superAdmin.username,
+      superAdminId: superAdmin.id,
+    };
+  }
 
-  return admin;
+  return null;
 }
 
 export async function createInventorySession(
   inventoryAdminId: string,
-  username: string
+  username: string,
+  superAdminId?: string
 ) {
-  const token = await new SignJWT({ inventoryAdminId, username })
+  const token = await new SignJWT({
+    inventoryAdminId,
+    username,
+    ...(superAdminId ? { superAdminId } : {}),
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setAudience(SESSION_AUDIENCE)
@@ -68,6 +90,9 @@ export async function getInventorySession(): Promise<InventorySessionPayload | n
     return {
       inventoryAdminId: payload.inventoryAdminId,
       username: payload.username as string,
+      ...(typeof payload.superAdminId === "string" && payload.superAdminId
+        ? { superAdminId: payload.superAdminId }
+        : {}),
     };
   } catch {
     return null;
@@ -85,6 +110,23 @@ export async function requireInventorySession() {
     throw new Error("Unauthorized");
   }
   return session;
+}
+
+// Editing saved records is for the super admin only. That is either a super
+// admin signed in to the inventory portal, or a browser also signed in to the
+// attendance portal as super admin. The role is read from the database each
+// time, so a demoted or deleted account loses the right at once.
+export async function canEditInventoryRecords() {
+  const session = await getInventorySession();
+  if (!session) return false;
+  if (session.superAdminId) {
+    const admin = await prisma.admin.findUnique({
+      where: { id: session.superAdminId },
+      select: { role: true },
+    });
+    if (admin?.role === "SUPER_ADMIN") return true;
+  }
+  return isSuperAdmin(await getSession());
 }
 
 export { SESSION_COOKIE as INVENTORY_SESSION_COOKIE };

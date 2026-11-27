@@ -15,6 +15,7 @@ import {
   ID_SLING_KIND_LABELS,
   ID_SLING_RELEASE_CATEGORIES,
   type IdReleaseRow,
+  idReleaseReasonLabel,
 } from "@/lib/id-maintenance";
 
 export function IdSlingReleaseTable({
@@ -70,7 +71,11 @@ export function IdSlingReleaseTable({
                   <IdStatusBadge status={row.status} />
                 </TableCell>
                 <TableCell>
-                  <IdReleaseReasonEditor id={row.id} reason={row.reason} otherReason={row.otherReason} options={row.status === "SLING" ? ID_SLING_RELEASE_CATEGORIES : ID_RELEASE_CATEGORIES} />
+                  {canEdit ? (
+                    <IdReleaseReasonEditor id={row.id} reason={row.reason} otherReason={row.otherReason} options={row.status === "SLING" ? ID_SLING_RELEASE_CATEGORIES : ID_RELEASE_CATEGORIES} />
+                  ) : (
+                    idReleaseReasonLabel(row.reason, row.otherReason)
+                  )}
                 </TableCell>
                 <TableCell className="tabular-nums">{row.orNumber || "—"}</TableCell>
                 <TableCell className="tabular-nums">{row.amountLabel || "—"}</TableCell>

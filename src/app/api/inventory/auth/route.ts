@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await createInventorySession(admin.id, admin.username);
+    await createInventorySession(admin.id, admin.username, admin.superAdminId);
 
     return NextResponse.json({ success: true, username: admin.username });
   } catch (error) {

@@ -102,7 +102,7 @@ export function IdReleaseTable({
                   <IdStatusBadge status={row.status} />
                 </TableCell>
                 <TableCell>
-                  {showActions ? (
+                  {showActions && canEdit ? (
                     <IdReleaseReasonEditor
                       id={row.id}
                       reason={row.reason}

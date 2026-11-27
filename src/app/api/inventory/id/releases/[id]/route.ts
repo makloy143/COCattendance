@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireInventorySession } from "@/lib/inventory-auth";
-import { getSession, isSuperAdmin } from "@/lib/auth";
+import { canEditInventoryRecords, requireInventorySession } from "@/lib/inventory-auth";
 import {
   deleteIdReleaseEntry,
   updateIdReleaseEntry,
@@ -20,6 +19,12 @@ export async function PATCH(
 ) {
   try {
     await requireInventorySession();
+    if (!(await canEditInventoryRecords())) {
+      return NextResponse.json(
+        { error: "Only the super admin can edit a release record." },
+        { status: 403 }
+      );
+    }
     const { id } = await params;
     const body = await request.json();
     const parsed = idReleaseReasonSchema.safeParse(body);
@@ -36,14 +41,14 @@ export async function PATCH(
   }
 }
 
-// Full edit, for the attendance portal's super admin only.
+// Full edit, for the super admin only.
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await requireInventorySession();
-    if (!isSuperAdmin(await getSession())) {
+    if (!(await canEditInventoryRecords())) {
       return NextResponse.json(
         { error: "Only the super admin can edit a release record." },
         { status: 403 }
