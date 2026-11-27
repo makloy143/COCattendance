@@ -17,6 +17,8 @@ import {
 import { formatManilaDateInput } from "@/lib/date-utils";
 import {
   ID_SLING_RELEASE_CATEGORIES,
+  ID_RELEASE_OTHER_CATEGORY,
+  ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_KIND_LABELS,
   ID_SLING_KINDS,
   slingReleaseNeedsPayment,
@@ -38,6 +40,7 @@ export function IdSlingReleaseForm({
   const [studentId, setStudentId] = useState("");
   const [transactionDate, setTransactionDate] = useState(() => formatManilaDateInput(new Date()));
   const [reason, setReason] = useState<(typeof ID_SLING_RELEASE_CATEGORIES)[number]>("NEW");
+  const [otherReason, setOtherReason] = useState("");
   const [orNumber, setOrNumber] = useState("");
   const [amount, setAmount] = useState("");
   const [releasedBy, setReleasedBy] = useState("");
@@ -60,6 +63,7 @@ export function IdSlingReleaseForm({
           transactionDate,
           status: "SLING",
           reason,
+          notes: reason === ID_RELEASE_OTHER_CATEGORY ? otherReason : "",
           printedBy: releasedBy,
           releasedBy,
           orNumber: needsPayment ? orNumber : "",
@@ -84,6 +88,7 @@ export function IdSlingReleaseForm({
       setReleasedBy("");
       setOrNumber("");
       setAmount("");
+      setOtherReason("");
       setSlingsUsed("1");
       router.refresh();
     } catch {
@@ -145,6 +150,19 @@ export function IdSlingReleaseForm({
             ))}
           </select>
         </div>
+        {reason === ID_RELEASE_OTHER_CATEGORY ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="slingOtherReason">Reason</Label>
+            <Input
+              id="slingOtherReason"
+              placeholder="Sling clip broke"
+              value={otherReason}
+              onChange={(event) => setOtherReason(event.target.value)}
+              maxLength={ID_RELEASE_OTHER_REASON_MAX}
+              required
+            />
+          </div>
+        ) : null}
         {needsPayment ? (
           <>
             <div className="space-y-1.5">
