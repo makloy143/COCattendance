@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { getSession, isSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 const SESSION_COOKIE = "cociligan_inventory_session";
@@ -112,21 +111,19 @@ export async function requireInventorySession() {
   return session;
 }
 
-// Editing saved records is for the super admin only. That is either a super
-// admin signed in to the inventory portal, or a browser also signed in to the
-// attendance portal as super admin. The role is read from the database each
-// time, so a demoted or deleted account loses the right at once.
+// Editing saved records is for the super admin only, and it follows the
+// account signed in to the inventory portal: an inventory login never gets the
+// right, even in a browser that is also signed in to the attendance portal as
+// super admin. The role is read from the database each time, so a demoted or
+// deleted account loses the right at once.
 export async function canEditInventoryRecords() {
   const session = await getInventorySession();
-  if (!session) return false;
-  if (session.superAdminId) {
-    const admin = await prisma.admin.findUnique({
-      where: { id: session.superAdminId },
-      select: { role: true },
-    });
-    if (admin?.role === "SUPER_ADMIN") return true;
-  }
-  return isSuperAdmin(await getSession());
+  if (!session?.superAdminId) return false;
+  const admin = await prisma.admin.findUnique({
+    where: { id: session.superAdminId },
+    select: { role: true },
+  });
+  return admin?.role === "SUPER_ADMIN";
 }
 
 export { SESSION_COOKIE as INVENTORY_SESSION_COOKIE };
