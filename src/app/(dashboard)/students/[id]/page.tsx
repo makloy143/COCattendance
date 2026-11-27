@@ -85,8 +85,8 @@ type StudentProfile = {
   canResetAttendance?: boolean;
 };
 
-// What the super admin is about to clear: one history row, or all of it.
-type ClearTarget = { kind: "record"; record: AttendanceRecord } | { kind: "all" };
+// What the super admin is about to clear: the ticked history rows, or all of it.
+type ClearTarget = "selected" | "all";
 
 export default function StudentProfilePage({
   params,
@@ -99,6 +99,7 @@ export default function StudentProfilePage({
   const [loading, setLoading] = useState(true);
   const [clearTarget, setClearTarget] = useState<ClearTarget | null>(null);
   const [clearing, setClearing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const loadStudent = useCallback(async (id: string) => {
     const response = await fetch(`/api/students/${id}`);
@@ -140,9 +141,12 @@ export default function StudentProfilePage({
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          clearTarget.kind === "all"
+          clearTarget === "all"
             ? { studentId: student.id, all: true }
-            : { studentId: student.id, recordId: clearTarget.record.id }
+            : {
+                studentId: student.id,
+                recordIds: selectedRecords.map((record) => record.id),
+              }
         ),
       });
       const data = await response.json();
@@ -154,6 +158,7 @@ export default function StudentProfilePage({
 
       toast.success(data.message);
       setClearTarget(null);
+      setSelectedIds([]);
       await loadStudent(student.id);
     } catch {
       toast.error("Failed to clear attendance history");
@@ -163,6 +168,19 @@ export default function StudentProfilePage({
   }
 
   const canClearHistory = Boolean(student?.canResetAttendance);
+  // Derived from the rows on screen, so a stale tick can never be sent.
+  const selectedRecords = (student?.attendance ?? []).filter((record) =>
+    selectedIds.includes(record.id)
+  );
+  const allSelected =
+    selectedRecords.length > 0 &&
+    selectedRecords.length === (student?.attendance.length ?? 0);
+
+  function toggleRecord(id: string, checked: boolean) {
+    setSelectedIds((current) =>
+      checked ? [...current, id] : current.filter((value) => value !== id)
+    );
+  }
 
   if (loading || !student) {
     return <p className="text-sm text-muted-foreground">Loading profile...</p>;
@@ -299,6 +317,18 @@ export default function StudentProfilePage({
                 {formatTotalHours(student.totalMinutes ?? 0)}
               </span>
             </span>
+            {canClearHistory && student.attendance.length > 0 && (
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={selectedRecords.length === 0}
+                onClick={() => setClearTarget("selected")}
+              >
+                <Trash2 className="size-4" />
+                Clear Selected
+                {selectedRecords.length > 0 && ` (${selectedRecords.length})`}
+              </Button>
+            )}
             {canClearHistory &&
               (student.attendance.length > 0 ||
                 (student.stats?.lateCount ?? 0) > 0 ||
@@ -306,7 +336,7 @@ export default function StudentProfilePage({
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => setClearTarget({ kind: "all" })}
+                onClick={() => setClearTarget("all")}
               >
                 <Trash2 className="size-4" />
                 Clear All
@@ -318,42 +348,60 @@ export default function StudentProfilePage({
           {student.attendance.length === 0 ? (
             <p className="text-sm text-muted-foreground">No attendance records yet.</p>
           ) : (
-            <ResponsiveTableShell minWidthClassName={canClearHistory ? "min-w-[660px]" : "min-w-[560px]"}>
+            <ResponsiveTableShell minWidthClassName={canClearHistory ? "min-w-[600px]" : "min-w-[560px]"}>
               <Table>
               <TableHeader>
                 <TableRow>
+                  {canClearHistory && (
+                    <TableHead className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all dates"
+                        className="size-4 cursor-pointer align-middle accent-destructive"
+                        checked={allSelected}
+                        onChange={(event) =>
+                          setSelectedIds(
+                            event.target.checked
+                              ? student.attendance.map((record) => record.id)
+                              : []
+                          )
+                        }
+                      />
+                    </TableHead>
+                  )}
                   <TableHead>Date</TableHead>
                   <TableHead>Time In</TableHead>
                   <TableHead>Time Out</TableHead>
                   <TableHead>Duration</TableHead>
-                  {canClearHistory && (
-                    <TableHead className="text-right">Actions</TableHead>
-                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {student.attendance.map((record) => (
-                  <TableRow key={record.id}>
+                  <TableRow
+                    key={record.id}
+                    data-state={
+                      selectedIds.includes(record.id) ? "selected" : undefined
+                    }
+                  >
+                    {canClearHistory && (
+                      <TableCell className="w-10">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${formatDate(record.date)}`}
+                          className="size-4 cursor-pointer align-middle accent-destructive"
+                          checked={selectedIds.includes(record.id)}
+                          onChange={(event) =>
+                            toggleRecord(record.id, event.target.checked)
+                          }
+                        />
+                      </TableCell>
+                    )}
                     <TableCell>{formatDate(record.date)}</TableCell>
                     <TableCell>{formatTime(record.timeIn)}</TableCell>
                     <TableCell>{formatTime(record.timeOut)}</TableCell>
                     <TableCell>
                       {formatDuration(record.timeIn, record.timeOut)}
                     </TableCell>
-                    {canClearHistory && (
-                      <TableCell className="text-right">
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() =>
-                            setClearTarget({ kind: "record", record })
-                          }
-                        >
-                          <Trash2 className="size-4" />
-                          Clear
-                        </Button>
-                      </TableCell>
-                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -373,21 +421,16 @@ export default function StudentProfilePage({
           <DialogHeader>
             <DialogTitle>Are you sure?</DialogTitle>
             <DialogDescription>
-              {clearTarget?.kind === "record" ? (
+              {clearTarget === "selected" ? (
                 <>
-                  This will clear the attendance record of {student.firstName}{" "}
-                  {student.lastName} for{" "}
+                  This will clear{" "}
                   <span className="font-medium text-foreground">
-                    {formatDate(clearTarget.record.date)}
+                    {selectedRecords.length} attendance record
+                    {selectedRecords.length === 1 ? "" : "s"}
                   </span>{" "}
-                  (Time in {formatTime(clearTarget.record.timeIn)}, time out{" "}
-                  {formatTime(clearTarget.record.timeOut)}, duration{" "}
-                  {formatDuration(
-                    clearTarget.record.timeIn,
-                    clearTarget.record.timeOut
-                  )}
-                  ). That day will no longer count as late or absent. This
-                  cannot be undone.
+                  of {student.firstName} {student.lastName}. The selected
+                  dates will no longer count as late or absent. This cannot be
+                  undone.
                 </>
               ) : (
                 <>
@@ -402,6 +445,22 @@ export default function StudentProfilePage({
               )}
             </DialogDescription>
           </DialogHeader>
+          {clearTarget === "selected" && (
+            <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border p-2 text-sm">
+              {selectedRecords.map((record) => (
+                <li
+                  key={record.id}
+                  className="flex flex-wrap justify-between gap-x-3"
+                >
+                  <span className="font-medium">{formatDate(record.date)}</span>
+                  <span className="text-muted-foreground">
+                    {formatTime(record.timeIn)} – {formatTime(record.timeOut)} ·{" "}
+                    {formatDuration(record.timeIn, record.timeOut)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <DialogFooter>
             <Button
               variant="outline"

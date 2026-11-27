@@ -3,7 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { clearAttendanceHistory } from "@/lib/attendance";
 import { attendanceHistoryClearSchema } from "@/lib/validations";
 
-// Super admin only: clear one attendance record, or a student's whole history.
+// Super admin only: clear chosen attendance records, or a student's whole history.
 export async function DELETE(request: NextRequest) {
   try {
     await requireSuperAdmin();
@@ -20,7 +20,7 @@ export async function DELETE(request: NextRequest) {
 
     const result = await clearAttendanceHistory(
       parsed.data.studentId,
-      "recordId" in parsed.data ? parsed.data.recordId : undefined
+      "recordIds" in parsed.data ? parsed.data.recordIds : undefined
     );
     return NextResponse.json(result);
   } catch (error) {
@@ -33,7 +33,7 @@ export async function DELETE(request: NextRequest) {
     if (
       error instanceof Error &&
       (error.message === "Student not found" ||
-        error.message === "Attendance record not found")
+        error.message === "Attendance records not found")
     ) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }

@@ -251,14 +251,14 @@ export async function resetTodayAttendance(studentDbId: string) {
 }
 
 /**
- * Clears a student's attendance history: one record when `recordId` is given,
- * otherwise every record the student has. The cleared days are remembered on
- * the student so they drop out of the late / absent tallies instead of turning
- * into absences.
+ * Clears a student's attendance history: the chosen records when `recordIds`
+ * is given, otherwise every record the student has. The cleared days are
+ * remembered on the student so they drop out of the late / absent tallies
+ * instead of turning into absences.
  */
 export async function clearAttendanceHistory(
   studentDbId: string,
-  recordId?: string
+  recordIds?: string[]
 ) {
   const student = await prisma.student.findUnique({
     where: { id: studentDbId },
@@ -269,25 +269,35 @@ export async function clearAttendanceHistory(
     throw new Error("Student not found");
   }
 
-  if (recordId) {
-    const record = await prisma.attendanceRecord.findFirst({
-      where: { id: recordId, studentId: studentDbId },
+  if (recordIds) {
+    // Only this student's records; ids that belong to anyone else are ignored.
+    const records = await prisma.attendanceRecord.findMany({
+      where: { id: { in: recordIds }, studentId: studentDbId },
       select: { id: true, date: true },
     });
 
-    if (!record) {
-      throw new Error("Attendance record not found");
+    if (records.length === 0) {
+      throw new Error("Attendance records not found");
     }
 
-    await prisma.$transaction([
-      prisma.attendanceRecord.delete({ where: { id: record.id } }),
+    const [{ count }] = await prisma.$transaction([
+      prisma.attendanceRecord.deleteMany({
+        where: { id: { in: records.map((record) => record.id) } },
+      }),
       prisma.student.update({
         where: { id: studentDbId },
-        data: { attendanceClearedDates: { push: record.date } },
+        data: {
+          attendanceClearedDates: {
+            push: records.map((record) => record.date),
+          },
+        },
       }),
     ]);
 
-    return { count: 1, message: "Attendance record cleared" };
+    return {
+      count,
+      message: `${count} attendance record${count === 1 ? "" : "s"} cleared`,
+    };
   }
 
   const [{ count }] = await prisma.$transaction([

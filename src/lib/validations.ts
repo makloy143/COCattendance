@@ -135,7 +135,10 @@ export const attendanceResetSchema = z.object({
 export const attendanceHistoryClearSchema = z.union([
   z.object({
     studentId: z.string().min(1, "Student is required"),
-    recordId: z.string().min(1, "Attendance record is required"),
+    recordIds: z
+      .array(z.string().min(1))
+      .min(1, "Select at least one attendance record")
+      .max(500),
   }),
   z.object({
     studentId: z.string().min(1, "Student is required"),
