@@ -19,7 +19,7 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    const record = await updateIdReleaseReason(id, parsed.data.reason);
+    const record = await updateIdReleaseReason(id, parsed.data.reason, parsed.data.otherReason);
     return NextResponse.json(record);
   } catch (error) {
     return inventoryErrorResponse(error, "Failed to update ID reason");

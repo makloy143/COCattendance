@@ -18,6 +18,8 @@ import { formatManilaDateInput } from "@/lib/date-utils";
 import {
   ID_PRINTERS,
   ID_RELEASE_CATEGORIES,
+  ID_RELEASE_OTHER_CATEGORY,
+  ID_RELEASE_OTHER_REASON_MAX,
   ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_STATUS_LABELS,
   ID_SLING_KIND_LABELS,
@@ -46,6 +48,7 @@ export function IdReleaseForm({
   );
   const [status, setStatus] = useState<IdReleaseStatus>("NEW_ID");
   const [reason, setReason] = useState<(typeof ID_RELEASE_CATEGORIES)[number]>("NEW");
+  const [otherReason, setOtherReason] = useState("");
   const [printedBy, setPrintedBy] = useState("");
   const [releasedBy, setReleasedBy] = useState("");
   const [orNumber, setOrNumber] = useState("");
@@ -78,6 +81,7 @@ export function IdReleaseForm({
           transactionDate,
           status,
           reason,
+          notes: reason === ID_RELEASE_OTHER_CATEGORY ? otherReason : "",
           printedBy,
           releasedBy,
           orNumber: status === "REPRINT" ? orNumber : "",
@@ -104,6 +108,7 @@ export function IdReleaseForm({
       setReleasedBy("");
       setOrNumber("");
       setAmount("");
+      setOtherReason("");
       router.refresh();
     } catch {
       toast.error("Failed to record release");
@@ -188,6 +193,19 @@ export function IdReleaseForm({
             ))}
           </select>
         </div>
+        {reason === ID_RELEASE_OTHER_CATEGORY ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="otherReason">Reason</Label>
+            <Input
+              id="otherReason"
+              placeholder="Name changed after marriage"
+              value={otherReason}
+              onChange={(event) => setOtherReason(event.target.value)}
+              maxLength={ID_RELEASE_OTHER_REASON_MAX}
+              required
+            />
+          </div>
+        ) : null}
         {status === "REPRINT" ? (
           <>
             <div className="space-y-1.5">

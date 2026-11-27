@@ -20,6 +20,7 @@ import {
   type IdPeriod,
   type IdReleaseStatus,
   type IdStockView,
+  idReleaseReasonLabel,
 } from "@/lib/id-maintenance";
 
 function stockKind(receipt: {
@@ -154,7 +155,7 @@ export async function buildIdReportWorkbook(periodValue?: string | null) {
         release.personName,
         release.idNumber,
         ID_RELEASE_STATUS_LABELS[release.status as IdReleaseStatus] ?? release.status,
-        release.reason,
+        idReleaseReasonLabel(release.reason, release.notes),
         release.orNumber ?? "",
         formatReleaseAmount(release.amount),
         release.printerUsed ?? "",
@@ -170,7 +171,7 @@ export async function buildIdReportWorkbook(periodValue?: string | null) {
         formatIdDate(release.transactionDate),
         release.personName,
         release.idNumber,
-        release.reason,
+        idReleaseReasonLabel(release.reason, release.notes),
         release.orNumber ?? "",
         formatReleaseAmount(release.amount),
         release.releasedBy || release.printedBy,

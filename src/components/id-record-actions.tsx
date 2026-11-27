@@ -8,6 +8,9 @@ import {
   ID_BAD_PRINT_STATUSES,
   ID_BAD_PRINT_STATUS_LABELS,
   ID_RELEASE_CATEGORIES,
+  ID_RELEASE_OTHER_CATEGORY,
+  ID_RELEASE_OTHER_REASON_MAX,
+  idReleaseReasonLabel,
   type IdBadPrintStatus,
 } from "@/lib/id-maintenance";
 
@@ -69,16 +72,20 @@ export function IdRemoveButton({
 export function IdReleaseReasonEditor({
   id,
   reason,
+  otherReason = "",
   options = ID_RELEASE_CATEGORIES,
 }: {
   id: string;
   reason: string;
+  otherReason?: string;
   options?: readonly string[];
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(reason);
+  const [other, setOther] = useState(otherReason);
   const [loading, setLoading] = useState(false);
+  const isOther = value === ID_RELEASE_OTHER_CATEGORY;
 
   async function handleSave() {
     const next = value.trim();
@@ -86,12 +93,16 @@ export function IdReleaseReasonEditor({
       toast.error("Reason is required");
       return;
     }
+    if (isOther && !other.trim()) {
+      toast.error("Enter the reason for Others");
+      return;
+    }
     setLoading(true);
     try {
       const response = await fetch(`/api/inventory/id/releases/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: next }),
+        body: JSON.stringify({ reason: next, otherReason: isOther ? other.trim() : "" }),
       });
       if (!response.ok) {
         toast.error(await readError(response, "Could not update the reason"));
@@ -110,7 +121,7 @@ export function IdReleaseReasonEditor({
   if (!editing) {
     return (
       <div className="flex items-center gap-2">
-        <span>{reason}</span>
+        <span>{idReleaseReasonLabel(reason, otherReason)}</span>
         <Button
           type="button"
           variant="outline"
@@ -118,6 +129,7 @@ export function IdReleaseReasonEditor({
           className="cursor-pointer"
           onClick={() => {
             setValue(reason);
+            setOther(otherReason);
             setEditing(true);
           }}
         >
@@ -128,7 +140,7 @@ export function IdReleaseReasonEditor({
   }
 
   return (
-    <div className="flex min-w-56 items-center gap-2">
+    <div className="flex min-w-56 flex-wrap items-center gap-2">
       <select
         value={value}
         onChange={(event) => setValue(event.target.value)}
@@ -144,6 +156,16 @@ export function IdReleaseReasonEditor({
           </option>
         ))}
       </select>
+      {isOther ? (
+        <input
+          value={other}
+          onChange={(event) => setOther(event.target.value)}
+          aria-label="Reason"
+          placeholder="Reason"
+          maxLength={ID_RELEASE_OTHER_REASON_MAX}
+          className="h-8 min-w-40 rounded-md border bg-white px-2 text-sm"
+        />
+      ) : null}
       <Button type="button" size="sm" className="cursor-pointer" onClick={() => void handleSave()} disabled={loading}>
         {loading ? "Saving..." : "Save"}
       </Button>

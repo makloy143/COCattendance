@@ -17,6 +17,7 @@ import {
   formatReleaseAmount,
   receiptItemTitle,
   type IdReleaseStatus,
+  idReleaseReasonLabel,
 } from "@/lib/id-maintenance";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export default async function IdReportsPage({
             release.personName,
             release.idNumber,
             ID_RELEASE_STATUS_LABELS[release.status as IdReleaseStatus] ?? release.status,
-            release.reason,
+            idReleaseReasonLabel(release.reason, release.notes),
             release.orNumber || "—",
             formatReleaseAmount(release.amount) || "—",
             release.printerUsed || "—",
@@ -131,7 +132,7 @@ export default async function IdReportsPage({
             formatIdDate(release.transactionDate),
             release.personName,
             release.idNumber,
-            release.reason,
+            idReleaseReasonLabel(release.reason, release.notes),
             release.orNumber || "—",
             formatReleaseAmount(release.amount) || "—",
             release.releasedBy || release.printedBy,

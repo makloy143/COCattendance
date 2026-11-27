@@ -7,6 +7,8 @@ import {
   ID_BAD_PRINT_STATUSES,
   ID_PRINTERS,
   ID_RELEASE_CATEGORIES,
+  ID_RELEASE_OTHER_CATEGORY,
+  ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_RELEASE_CATEGORIES,
   ID_SURRENDER_PERSON_TYPES,
   ID_RECEIPT_UNITS,
@@ -599,6 +601,14 @@ export const idReleaseEntrySchema = z.object({
       path: ["reason"],
     });
   }
+  if (data.reason === ID_RELEASE_OTHER_CATEGORY) {
+    const other = data.notes?.trim() ?? "";
+    if (!other) {
+      ctx.addIssue({ code: "custom", message: "Enter the reason", path: ["notes"] });
+    } else if (other.length > ID_RELEASE_OTHER_REASON_MAX) {
+      ctx.addIssue({ code: "custom", message: "Keep the reason under 200 characters", path: ["notes"] });
+    }
+  }
   if (data.status === "REPRINT" || (data.status === "SLING" && data.reason !== "NEW")) {
     if (!data.orNumber?.trim()) {
       ctx.addIssue({
@@ -627,6 +637,7 @@ export const idReleaseEntrySchema = z.object({
 
 export const idReleaseReasonSchema = z.object({
   reason: z.string().trim().min(1, "Reason is required").max(200),
+  otherReason: z.string().trim().max(200, "Keep the reason under 200 characters").optional(),
 });
 
 export const idBadPrintSchema = z.object({

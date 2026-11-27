@@ -188,6 +188,7 @@ export const ID_RELEASE_CATEGORIES = [
   "DATA UPDATING",
   "EXPIRED ID",
   "WASTAGE",
+  "OTHERS",
 ] as const;
 export type IdReleaseCategory = (typeof ID_RELEASE_CATEGORIES)[number];
 
@@ -195,6 +196,16 @@ export const ID_SLING_RELEASE_CATEGORIES = ["NEW", "LOST ID SLING", "DAMAGE SLIN
 export type IdSlingReleaseCategory = (typeof ID_SLING_RELEASE_CATEGORIES)[number];
 
 export const ID_RELEASE_REASON_PRESETS = ID_RELEASE_CATEGORIES;
+
+// "OTHERS" is the one category that carries a typed reason, kept in the
+// release's notes.
+export const ID_RELEASE_OTHER_CATEGORY = "OTHERS";
+export const ID_RELEASE_OTHER_REASON_MAX = 200;
+
+export function idReleaseReasonLabel(reason: string, notes?: string | null) {
+  const detail = notes?.trim();
+  return reason === ID_RELEASE_OTHER_CATEGORY && detail ? `${reason}: ${detail}` : reason;
+}
 
 export function slingReleaseNeedsPayment(reason: string) {
   return reason !== "NEW";
@@ -656,6 +667,7 @@ export type IdReleaseRow = {
   dateLabel: string;
   status: IdReleaseStatus;
   reason: string;
+  otherReason: string;
   printedBy: string;
   releasedBy: string;
   orNumber: string;
@@ -698,6 +710,7 @@ export function toIdReleaseRow(record: {
   slingKind: IdSlingKind | null;
   pvcCardName: string | null;
   pvcCardEnded: boolean;
+  notes?: string | null;
 }): IdReleaseRow {
   return {
     id: record.id,
@@ -707,6 +720,7 @@ export function toIdReleaseRow(record: {
     dateLabel: formatIdDate(record.transactionDate),
     status: record.status,
     reason: record.reason,
+    otherReason: record.reason === ID_RELEASE_OTHER_CATEGORY ? (record.notes ?? "") : "",
     printedBy: record.printedBy,
     releasedBy: record.releasedBy ?? "",
     orNumber: record.orNumber ?? "",

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getManilaDayStart } from "@/lib/date-utils";
 import {
   ID_RELEASE_CATEGORIES,
+  ID_RELEASE_OTHER_CATEGORY,
   ID_SLING_RELEASE_CATEGORIES,
   IdStockError,
   buildCardBoxRows,
@@ -28,6 +29,7 @@ import {
   type IdStockCategory,
   type IdStockItemType,
   type IdStockView,
+  idReleaseReasonLabel,
 } from "@/lib/id-maintenance";
 
 export async function getIdMaintenanceSettings() {
@@ -529,7 +531,7 @@ export async function createIdReleaseEntry(input: {
   });
 }
 
-export async function updateIdReleaseReason(id: string, reason: string) {
+export async function updateIdReleaseReason(id: string, reason: string, otherReason?: string) {
   const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
   if (!entry) {
     throw new IdStockError("Release record was not found.");
@@ -550,9 +552,21 @@ export async function updateIdReleaseReason(id: string, reason: string) {
       "This category needs an OR number and amount. Remove this record and enter it again with them."
     );
   }
+  const other = otherReason?.trim() ?? "";
+  if (next === ID_RELEASE_OTHER_CATEGORY && !other) {
+    throw new IdStockError("Enter the reason for Others.");
+  }
   return prisma.idReleaseEntry.update({
     where: { id },
-    data: { reason: reason.trim() },
+    data: {
+      reason: next,
+      // The typed reason belongs to Others only; leaving Others drops it.
+      ...(next === ID_RELEASE_OTHER_CATEGORY
+        ? { notes: other }
+        : entry.reason === ID_RELEASE_OTHER_CATEGORY
+          ? { notes: null }
+          : {}),
+    },
   });
 }
 
@@ -855,7 +869,7 @@ export async function listIdHistory(period: IdPeriod): Promise<IdHistoryEvent[]>
           dateLabel: formatIdDate(release.transactionDate),
           kind: "RELEASE",
           title: release.personName,
-          detail: `${release.course} · ${release.idNumber} · ${release.reason} · printed by ${release.printedBy} · released by ${release.releasedBy || "—"}${
+          detail: `${release.course} · ${release.idNumber} · ${idReleaseReasonLabel(release.reason, release.notes)} · printed by ${release.printedBy} · released by ${release.releasedBy || "—"}${
             release.orNumber ? ` · OR ${release.orNumber}` : ""
           }${release.amount != null ? ` · amount ${release.amount.toString()}` : ""}${
             release.printerUsed ? ` · ${release.printerUsed}` : ""
@@ -876,7 +890,7 @@ export async function listIdHistory(period: IdPeriod): Promise<IdHistoryEvent[]>
           dateLabel: formatIdDate(release.transactionDate),
           kind: "SLING_RELEASE",
           title: release.personName,
-          detail: `${release.course} · ${release.idNumber} · ${release.reason} · released by ${releasedBy}${
+          detail: `${release.course} · ${release.idNumber} · ${idReleaseReasonLabel(release.reason, release.notes)} · released by ${releasedBy}${
             release.orNumber ? ` · OR ${release.orNumber}` : ""
           }${release.amount != null ? ` · amount ${release.amount.toString()}` : ""}${slingNote}`,
           cards: 0,
