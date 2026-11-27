@@ -570,6 +570,55 @@ export async function updateIdReleaseReason(id: string, reason: string, otherRea
   });
 }
 
+export async function updateIdReleaseEntry(
+  id: string,
+  input: {
+    personName: string;
+    course: string;
+    idNumber: string;
+    transactionDate: string;
+    status: "NEW_ID" | "REPRINT";
+    reason: string;
+    otherReason: string;
+    printedBy: string;
+    releasedBy: string;
+    orNumber: string;
+    amount: string;
+    printerUsed: string;
+  }
+) {
+  const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
+  if (!entry) {
+    throw new IdStockError("Release record was not found.");
+  }
+  if (entry.status === "SLING") {
+    throw new IdStockError("Sling releases can't be edited here.");
+  }
+  const paid = input.status === "REPRINT";
+  const isOther = input.reason === ID_RELEASE_OTHER_CATEGORY;
+  return prisma.idReleaseEntry.update({
+    where: { id },
+    data: {
+      personName: input.personName,
+      course: input.course,
+      idNumber: input.idNumber,
+      transactionDate: getManilaDayStart(input.transactionDate),
+      status: input.status,
+      reason: input.reason,
+      printedBy: input.printedBy,
+      releasedBy: input.releasedBy,
+      orNumber: paid ? input.orNumber : null,
+      amount: paid ? input.amount : null,
+      printerUsed: input.printerUsed,
+      ...(isOther
+        ? { notes: input.otherReason }
+        : entry.reason === ID_RELEASE_OTHER_CATEGORY
+          ? { notes: null }
+          : {}),
+    },
+  });
+}
+
 export async function deleteIdReleaseEntry(id: string) {
   const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
   if (!entry) {

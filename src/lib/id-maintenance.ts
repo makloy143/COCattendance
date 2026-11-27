@@ -668,6 +668,9 @@ export type IdReleaseRow = {
   status: IdReleaseStatus;
   reason: string;
   otherReason: string;
+  // Raw values for the super admin edit form.
+  dateInput: string;
+  amountInput: string;
   printedBy: string;
   releasedBy: string;
   orNumber: string;
@@ -721,6 +724,8 @@ export function toIdReleaseRow(record: {
     status: record.status,
     reason: record.reason,
     otherReason: record.reason === ID_RELEASE_OTHER_CATEGORY ? (record.notes ?? "") : "",
+    dateInput: formatManilaDateInput(record.transactionDate),
+    amountInput: record.amount == null ? "" : record.amount.toString(),
     printedBy: record.printedBy,
     releasedBy: record.releasedBy ?? "",
     orNumber: record.orNumber ?? "",

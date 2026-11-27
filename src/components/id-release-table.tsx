@@ -1,4 +1,5 @@
 import { IdReleaseReasonEditor, IdRemoveButton } from "@/components/id-record-actions";
+import { IdReleaseEditButton } from "@/components/id-release-edit-dialog";
 import { IdStatusBadge } from "@/components/id-status-badge";
 import {
   Table,
@@ -22,12 +23,14 @@ export function IdReleaseTable({
   cardsUsed,
   slingsUsed,
   showActions = false,
+  canEdit = false,
   truncated = false,
 }: {
   rows: IdReleaseRow[];
   cardsUsed: number;
   slingsUsed: number;
   showActions?: boolean;
+  canEdit?: boolean;
   truncated?: boolean;
 }) {
   return (
@@ -129,10 +132,13 @@ export function IdReleaseTable({
                 </TableCell>
                 {showActions ? (
                   <TableCell className="sticky right-0 z-10 bg-white">
+                    <div className="flex items-center gap-2">
+                    {canEdit && row.status !== "SLING" ? <IdReleaseEditButton row={row} /> : null}
                     <IdRemoveButton
                       endpoint={`/api/inventory/id/releases/${row.id}`}
                       confirmMessage="Remove this release and return the cards and slings it used to stock?"
                     />
+                    </div>
                   </TableCell>
                 ) : null}
               </TableRow>

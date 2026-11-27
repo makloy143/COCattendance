@@ -7,6 +7,7 @@ import {
   ID_BAD_PRINT_STATUSES,
   ID_PRINTERS,
   ID_RELEASE_CATEGORIES,
+  ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_OTHER_CATEGORY,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_RELEASE_CATEGORIES,
@@ -634,6 +635,41 @@ export const idReleaseEntrySchema = z.object({
     });
   }
 });
+
+// Full edit of a card release by the super admin. Stock fields (cards, slings,
+// PVC box) are not editable here: changing them means removing the record.
+export const idReleaseEditSchema = z
+  .object({
+    personName: z.string().trim().min(1, "Name is required").max(200),
+    course: z.string().trim().min(1, "Course is required").max(100),
+    idNumber: z.string().trim().min(1, "ID number is required").max(50),
+    transactionDate: idDateSchema,
+    status: z.enum(ID_CARD_RELEASE_STATUSES),
+    reason: z.enum(ID_RELEASE_CATEGORIES, { message: "Choose a category" }),
+    otherReason: z.string().trim().max(ID_RELEASE_OTHER_REASON_MAX, "Keep the reason under 200 characters").optional().default(""),
+    printedBy: z.string().trim().min(1, "Printed by is required").max(200),
+    releasedBy: z.string().trim().min(1, "Released by is required").max(200),
+    orNumber: z.string().trim().max(30, "OR number is too long").optional().default(""),
+    amount: z.string().trim().max(12).optional().default(""),
+    printerUsed: z.enum(ID_PRINTERS, { message: "Choose the printer used" }),
+  })
+  .superRefine((data, ctx) => {
+    if (Number.isNaN(new Date(`${data.transactionDate}T00:00:00Z`).getTime())) {
+      ctx.addIssue({ code: "custom", message: "Use a valid date", path: ["transactionDate"] });
+    }
+    if (data.reason === ID_RELEASE_OTHER_CATEGORY && !data.otherReason) {
+      ctx.addIssue({ code: "custom", message: "Enter the reason", path: ["otherReason"] });
+    }
+    if (data.status === "REPRINT") {
+      if (!data.orNumber) {
+        ctx.addIssue({ code: "custom", message: "OR number is required", path: ["orNumber"] });
+      }
+      const amount = Number(data.amount);
+      if (data.amount === "" || !Number.isFinite(amount) || amount < 0) {
+        ctx.addIssue({ code: "custom", message: "Amount is required", path: ["amount"] });
+      }
+    }
+  });
 
 export const idReleaseReasonSchema = z.object({
   reason: z.string().trim().min(1, "Reason is required").max(200),

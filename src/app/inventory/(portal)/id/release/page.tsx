@@ -1,5 +1,6 @@
 import { IdReleaseForm } from "@/components/id-release-form";
 import { IdReleaseTable } from "@/components/id-release-table";
+import { getSession, isSuperAdmin } from "@/lib/auth";
 import { requireInventorySession } from "@/lib/inventory-auth";
 import { getIdPeriodActivity, getIdStockView, listIdReleases } from "@/lib/id-maintenance-data";
 import { parseIdPeriod, toIdReleaseRow } from "@/lib/id-maintenance";
@@ -21,6 +22,8 @@ export default async function IdReleasePage({
   ]);
 
   const rows = releases.map((record) => toIdReleaseRow(record));
+  // Editing a whole record is reserved for the attendance portal's super admin.
+  const canEdit = isSuperAdmin(await getSession());
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -33,6 +36,7 @@ export default async function IdReleasePage({
         cardsUsed={activity.cardsReleased}
         slingsUsed={activity.slingsUsed}
         showActions
+        canEdit={canEdit}
         truncated={activity.releaseCount > rows.length}
       />
     </div>
