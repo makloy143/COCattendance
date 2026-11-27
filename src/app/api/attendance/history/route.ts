@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth";
-import { clearAttendanceHistory } from "@/lib/attendance";
+import { clearAttendanceHistory, clearAttendanceTally } from "@/lib/attendance";
 import { attendanceHistoryClearSchema } from "@/lib/validations";
 
-// Super admin only: clear chosen attendance records, or a student's whole history.
+// Super admin only: clear chosen attendance records, a student's whole
+// history, or the late / absent tally on its own.
 export async function DELETE(request: NextRequest) {
   try {
     await requireSuperAdmin();
@@ -16,6 +17,14 @@ export async function DELETE(request: NextRequest) {
         { error: parsed.error.issues[0]?.message ?? "Invalid input" },
         { status: 400 }
       );
+    }
+
+    if ("tally" in parsed.data) {
+      const result = await clearAttendanceTally(
+        parsed.data.studentId,
+        parsed.data.tally
+      );
+      return NextResponse.json(result);
     }
 
     const result = await clearAttendanceHistory(

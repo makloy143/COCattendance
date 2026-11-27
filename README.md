@@ -66,7 +66,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | Monitoring | `monitoring` | `monitoring123` |
 | To-Do | `todo` | `todo123` |
 
-The super admin can reset a student's completed attendance for the day (time in + time out), so they can record again. Regular admins cannot. On a student's profile, the super admin can also tick the Attendance History dates to clear, or clear the student's whole history; each clear asks for a Yes / No confirmation first. Cleared days drop out of the late / absent tallies, and clearing the whole history resets both to zero.
+The super admin can reset a student's completed attendance for the day (time in + time out), so they can record again. Regular admins cannot. On a student's profile, the super admin can also tick the Attendance History dates to clear, or clear the student's whole history; each clear asks for a Yes / No confirmation first. Cleared days drop out of the late / absent tallies, and clearing the whole history resets both to zero. Separate **Clear Late** and **Clear Absent** buttons reset either tally on its own without touching the records.
 
 Change passwords after first login in production by updating the admin records in the database.
 

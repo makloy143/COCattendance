@@ -75,6 +75,10 @@ export function computeStudentAttendanceStats(
     clearedThrough?: Date | string | null;
     /** Single days cleared by a super admin. */
     clearedDates?: (Date | string)[] | null;
+    /** Late marks up to and including this day were cleared. */
+    lateClearedThrough?: Date | string | null;
+    /** Absences up to and including this day were cleared. */
+    absentClearedThrough?: Date | string | null;
   }
 ): StudentAttendanceStats {
   const now = options?.now ?? new Date();
@@ -100,6 +104,13 @@ export function computeStudentAttendanceStats(
   const clearedDateKeys = new Set(
     (options?.clearedDates ?? []).map((date) => formatManilaDateInput(date))
   );
+
+  const lateClearedThroughTime = options?.lateClearedThrough
+    ? getManilaDayStart(options.lateClearedThrough).getTime()
+    : null;
+  const absentClearedThroughTime = options?.absentClearedThrough
+    ? getManilaDayStart(options.absentClearedThrough).getTime()
+    : null;
 
   let lateCount = 0;
   let absentCount = 0;
@@ -141,9 +152,25 @@ export function computeStudentAttendanceStats(
         continue;
       }
 
+      // A cleared absence is forgiven: the day is not counted at all.
+      if (
+        status === "ABSENT" &&
+        absentClearedThroughTime != null &&
+        cursor.getTime() <= absentClearedThroughTime
+      ) {
+        continue;
+      }
+
       scheduledDays += 1;
 
-      if (status === "LATE") {
+      if (
+        status === "LATE" &&
+        lateClearedThroughTime != null &&
+        cursor.getTime() <= lateClearedThroughTime
+      ) {
+        // A cleared late mark: the student was present, so it counts on time.
+        onTimeCount += 1;
+      } else if (status === "LATE") {
         lateCount += 1;
       } else if (status === "ABSENT") {
         absentCount += 1;

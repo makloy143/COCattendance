@@ -89,6 +89,8 @@ export async function GET(request: NextRequest) {
             createdAt: student.createdAt,
             clearedThrough: student.attendanceClearedThrough,
             clearedDates: student.attendanceClearedDates,
+            lateClearedThrough: student.lateClearedThrough,
+            absentClearedThrough: student.absentClearedThrough,
           }
         );
 

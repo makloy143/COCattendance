@@ -90,6 +90,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
             createdAt: student.createdAt,
             clearedThrough: student.attendanceClearedThrough,
             clearedDates: student.attendanceClearedDates,
+            lateClearedThrough: student.lateClearedThrough,
+            absentClearedThrough: student.absentClearedThrough,
           }
     );
 

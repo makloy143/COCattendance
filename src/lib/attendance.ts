@@ -317,3 +317,35 @@ export async function clearAttendanceHistory(
     message: `Attendance history cleared (${count} record${count === 1 ? "" : "s"}), late and absent reset`,
   };
 }
+
+/**
+ * Clears a student's late tally or absent tally on its own. Attendance records
+ * are kept; marks up to and including today simply stop being counted.
+ */
+export async function clearAttendanceTally(
+  studentDbId: string,
+  tally: "late" | "absent"
+) {
+  const student = await prisma.student.findUnique({
+    where: { id: studentDbId },
+    select: { id: true },
+  });
+
+  if (!student) {
+    throw new Error("Student not found");
+  }
+
+  const todayStart = getTodayStart();
+
+  await prisma.student.update({
+    where: { id: studentDbId },
+    data:
+      tally === "late"
+        ? { lateClearedThrough: todayStart }
+        : { absentClearedThrough: todayStart },
+  });
+
+  return {
+    message: tally === "late" ? "Late count cleared" : "Absent count cleared",
+  };
+}

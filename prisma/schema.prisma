@@ -84,6 +84,10 @@ model Student {
   // no record is left out of the late / absent tallies.
   attendanceClearedThrough DateTime?
   attendanceClearedDates   DateTime[]  @default([])
+  // The late and absent tallies can each be cleared on their own: marks up to
+  // and including these days are no longer counted.
+  lateClearedThrough       DateTime?
+  absentClearedThrough     DateTime?
   attendance        AttendanceRecord[]
   scheduleSlots     StudentScheduleSlot[]
   idErrors          IdErrorRecord[]

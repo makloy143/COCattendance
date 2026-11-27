@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Eraser, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ButtonLink } from "@/components/button-link";
 import { Button } from "@/components/ui/button";
@@ -85,8 +85,9 @@ type StudentProfile = {
   canResetAttendance?: boolean;
 };
 
-// What the super admin is about to clear: the ticked history rows, or all of it.
-type ClearTarget = "selected" | "all";
+// What the super admin is about to clear: the ticked history rows, all of the
+// history, or the late / absent tally on its own.
+type ClearTarget = "selected" | "all" | "late" | "absent";
 
 export default function StudentProfilePage({
   params,
@@ -143,7 +144,9 @@ export default function StudentProfilePage({
         body: JSON.stringify(
           clearTarget === "all"
             ? { studentId: student.id, all: true }
-            : {
+            : clearTarget === "late" || clearTarget === "absent"
+              ? { studentId: student.id, tally: clearTarget }
+              : {
                 studentId: student.id,
                 recordIds: selectedRecords.map((record) => record.id),
               }
@@ -157,8 +160,10 @@ export default function StudentProfilePage({
       }
 
       toast.success(data.message);
+      if (clearTarget === "selected" || clearTarget === "all") {
+        setSelectedIds([]);
+      }
       setClearTarget(null);
-      setSelectedIds([]);
       await loadStudent(student.id);
     } catch {
       toast.error("Failed to clear attendance history");
@@ -317,6 +322,26 @@ export default function StudentProfilePage({
                 {formatTotalHours(student.totalMinutes ?? 0)}
               </span>
             </span>
+            {canClearHistory && (student.stats?.lateCount ?? 0) > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setClearTarget("late")}
+              >
+                <Eraser className="size-4" />
+                Clear Late
+              </Button>
+            )}
+            {canClearHistory && (student.stats?.absentCount ?? 0) > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setClearTarget("absent")}
+              >
+                <Eraser className="size-4" />
+                Clear Absent
+              </Button>
+            )}
             {canClearHistory && student.attendance.length > 0 && (
               <Button
                 variant="destructive"
@@ -431,6 +456,15 @@ export default function StudentProfilePage({
                   of {student.firstName} {student.lastName}. The selected
                   dates will no longer count as late or absent. This cannot be
                   undone.
+                </>
+              ) : clearTarget === "late" || clearTarget === "absent" ? (
+                <>
+                  This will reset the{" "}
+                  <span className="font-medium text-foreground">
+                    {clearTarget === "late" ? "late" : "absent"} count
+                  </span>{" "}
+                  of {student.firstName} {student.lastName} to zero. Attendance
+                  records and duty hours are kept. This cannot be undone.
                 </>
               ) : (
                 <>

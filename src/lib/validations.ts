@@ -144,6 +144,10 @@ export const attendanceHistoryClearSchema = z.union([
     studentId: z.string().min(1, "Student is required"),
     all: z.literal(true),
   }),
+  z.object({
+    studentId: z.string().min(1, "Student is required"),
+    tally: z.enum(["late", "absent"]),
+  }),
 ]);
 
 export const attendanceScanSchema = z.object({
