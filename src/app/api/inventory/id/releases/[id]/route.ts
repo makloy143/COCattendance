@@ -4,10 +4,15 @@ import { getSession, isSuperAdmin } from "@/lib/auth";
 import {
   deleteIdReleaseEntry,
   updateIdReleaseEntry,
+  updateIdSlingReleaseEntry,
   updateIdReleaseReason,
 } from "@/lib/id-maintenance-data";
 import { inventoryErrorResponse } from "@/lib/inventory-api";
-import { idReleaseEditSchema, idReleaseReasonSchema } from "@/lib/validations";
+import {
+  idReleaseEditSchema,
+  idReleaseReasonSchema,
+  idSlingReleaseEditSchema,
+} from "@/lib/validations";
 
 export async function PATCH(
   request: NextRequest,
@@ -45,7 +50,20 @@ export async function PUT(
       );
     }
     const { id } = await params;
-    const parsed = idReleaseEditSchema.safeParse(await request.json().catch(() => null));
+    const body = await request.json().catch(() => null);
+    // A sling release has its own, smaller set of editable fields.
+    if (body && typeof body === "object" && (body as { status?: unknown }).status === "SLING") {
+      const sling = idSlingReleaseEditSchema.safeParse(body);
+      if (!sling.success) {
+        return NextResponse.json(
+          { error: sling.error.issues[0]?.message ?? "Invalid input" },
+          { status: 400 }
+        );
+      }
+      const updated = await updateIdSlingReleaseEntry(id, sling.data);
+      return NextResponse.json({ id: updated.id });
+    }
+    const parsed = idReleaseEditSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid input" },

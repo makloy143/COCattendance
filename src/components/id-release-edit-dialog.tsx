@@ -21,6 +21,7 @@ import {
   ID_RELEASE_OTHER_CATEGORY,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_RELEASE_STATUS_LABELS,
+  ID_SLING_RELEASE_CATEGORIES,
   type IdReleaseRow,
 } from "@/lib/id-maintenance";
 
@@ -175,6 +176,139 @@ export function IdReleaseEditButton({ row }: { row: IdReleaseRow }) {
                 </select>
               </div>
               {text("printedBy", "Printed by", { maxLength: 200 })}
+              {text("releasedBy", "Released by", { maxLength: 200 })}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function initialSlingForm(row: IdReleaseRow) {
+  return {
+    status: "SLING",
+    personName: row.personName,
+    course: row.course,
+    idNumber: row.idNumber,
+    transactionDate: row.dateInput,
+    reason: row.reason,
+    otherReason: row.otherReason,
+    releasedBy: row.releasedBy || row.printedBy,
+    orNumber: row.orNumber,
+    amount: row.amountInput,
+  };
+}
+
+export function IdSlingReleaseEditButton({ row }: { row: IdReleaseRow }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(() => initialSlingForm(row));
+  const [saving, setSaving] = useState(false);
+  const needsPayment = form.reason !== "NEW";
+  const isOther = form.reason === ID_RELEASE_OTHER_CATEGORY;
+
+  function set(key: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/inventory/id/releases/${row.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        toast.error(data.error ?? "Couldn't save the record. Try again.");
+        return;
+      }
+      toast.success("Sling release updated");
+      setOpen(false);
+      router.refresh();
+    } catch {
+      toast.error("Couldn't save the record. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const text = (id: keyof typeof form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`sling-edit-${row.id}-${id}`}>{label}</Label>
+      <Input
+        id={`sling-edit-${row.id}-${id}`}
+        value={form[id]}
+        onChange={(event) => set(id, event.target.value)}
+        required
+        {...props}
+      />
+    </div>
+  );
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="cursor-pointer"
+        onClick={() => {
+          setForm(initialSlingForm(row));
+          setOpen(true);
+        }}
+      >
+        Edit record
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <form onSubmit={save} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Edit sling release</DialogTitle>
+              <DialogDescription>
+                The number of slings and who they are for can&apos;t be changed here. To change
+                them, remove the record and enter it again.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {text("personName", "Name", { maxLength: 200 })}
+              {text("course", "Course", { maxLength: 100 })}
+              {text("idNumber", "ID #", { maxLength: 50 })}
+              {text("transactionDate", "Date", { type: "date" })}
+              <div className="space-y-1.5">
+                <Label htmlFor={`sling-edit-${row.id}-reason`}>Category</Label>
+                <select
+                  id={`sling-edit-${row.id}-reason`}
+                  value={form.reason}
+                  onChange={(event) => set("reason", event.target.value)}
+                  className={SELECT_CLASS}
+                >
+                  {(ID_SLING_RELEASE_CATEGORIES as readonly string[]).includes(form.reason) ? null : (
+                    <option value={form.reason}>{form.reason}</option>
+                  )}
+                  {ID_SLING_RELEASE_CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {isOther
+                ? text("otherReason", "Reason", { maxLength: ID_RELEASE_OTHER_REASON_MAX })
+                : null}
+              {needsPayment ? text("orNumber", "OR", { inputMode: "numeric", maxLength: 30 }) : null}
+              {needsPayment ? text("amount", "Amount", { inputMode: "decimal", maxLength: 12 }) : null}
               {text("releasedBy", "Released by", { maxLength: 200 })}
             </div>
             <DialogFooter>

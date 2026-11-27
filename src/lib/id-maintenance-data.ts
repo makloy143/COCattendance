@@ -619,6 +619,51 @@ export async function updateIdReleaseEntry(
   });
 }
 
+export async function updateIdSlingReleaseEntry(
+  id: string,
+  input: {
+    personName: string;
+    course: string;
+    idNumber: string;
+    transactionDate: string;
+    reason: string;
+    otherReason: string;
+    releasedBy: string;
+    orNumber: string;
+    amount: string;
+  }
+) {
+  const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
+  if (!entry) {
+    throw new IdStockError("Release record was not found.");
+  }
+  if (entry.status !== "SLING") {
+    throw new IdStockError("This record is an ID release. Edit it on the ID Release page.");
+  }
+  const paid = input.reason !== "NEW";
+  const isOther = input.reason === ID_RELEASE_OTHER_CATEGORY;
+  return prisma.idReleaseEntry.update({
+    where: { id },
+    data: {
+      personName: input.personName,
+      course: input.course,
+      idNumber: input.idNumber,
+      transactionDate: getManilaDayStart(input.transactionDate),
+      reason: input.reason,
+      // A sling release has no separate printer; both names are the releaser.
+      printedBy: input.releasedBy,
+      releasedBy: input.releasedBy,
+      orNumber: paid ? input.orNumber : null,
+      amount: paid ? input.amount : null,
+      ...(isOther
+        ? { notes: input.otherReason }
+        : entry.reason === ID_RELEASE_OTHER_CATEGORY
+          ? { notes: null }
+          : {}),
+    },
+  });
+}
+
 export async function deleteIdReleaseEntry(id: string) {
   const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
   if (!entry) {

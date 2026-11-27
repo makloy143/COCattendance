@@ -671,6 +671,39 @@ export const idReleaseEditSchema = z
     }
   });
 
+// Full edit of a sling release by the super admin. The sling count and kind
+// are stock fields and are not editable here.
+export const idSlingReleaseEditSchema = z
+  .object({
+    status: z.literal("SLING"),
+    personName: z.string().trim().min(1, "Name is required").max(200),
+    course: z.string().trim().min(1, "Course is required").max(100),
+    idNumber: z.string().trim().min(1, "ID number is required").max(50),
+    transactionDate: idDateSchema,
+    reason: z.enum(ID_SLING_RELEASE_CATEGORIES, { message: "Choose a category" }),
+    otherReason: z.string().trim().max(ID_RELEASE_OTHER_REASON_MAX, "Keep the reason under 200 characters").optional().default(""),
+    releasedBy: z.string().trim().min(1, "Released by is required").max(200),
+    orNumber: z.string().trim().max(30, "OR number is too long").optional().default(""),
+    amount: z.string().trim().max(12).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (Number.isNaN(new Date(`${data.transactionDate}T00:00:00Z`).getTime())) {
+      ctx.addIssue({ code: "custom", message: "Use a valid date", path: ["transactionDate"] });
+    }
+    if (data.reason === ID_RELEASE_OTHER_CATEGORY && !data.otherReason) {
+      ctx.addIssue({ code: "custom", message: "Enter the reason", path: ["otherReason"] });
+    }
+    if (data.reason !== "NEW") {
+      if (!data.orNumber) {
+        ctx.addIssue({ code: "custom", message: "OR number is required", path: ["orNumber"] });
+      }
+      const amount = Number(data.amount);
+      if (data.amount === "" || !Number.isFinite(amount) || amount < 0) {
+        ctx.addIssue({ code: "custom", message: "Amount is required", path: ["amount"] });
+      }
+    }
+  });
+
 export const idReleaseReasonSchema = z.object({
   reason: z.string().trim().min(1, "Reason is required").max(200),
   otherReason: z.string().trim().max(200, "Keep the reason under 200 characters").optional(),
