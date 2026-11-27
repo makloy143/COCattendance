@@ -4,10 +4,14 @@ type AttendanceStatus = "not_yet" | "in_only" | "complete";
 
 export function getAttendanceStatus(
   timeIn: Date | string | null | undefined,
-  timeOut: Date | string | null | undefined
+  timeOut: Date | string | null | undefined,
+  timeIn2?: Date | string | null,
+  timeOut2?: Date | string | null
 ): AttendanceStatus {
   if (!timeIn) return "not_yet";
   if (!timeOut) return "in_only";
+  // A second session that is still open means the student is in again.
+  if (timeIn2 && !timeOut2) return "in_only";
   return "complete";
 }
 
@@ -29,11 +33,15 @@ const statusConfig = {
 export function AttendanceStatusBadge({
   timeIn,
   timeOut,
+  timeIn2,
+  timeOut2,
 }: {
   timeIn?: Date | string | null;
   timeOut?: Date | string | null;
+  timeIn2?: Date | string | null;
+  timeOut2?: Date | string | null;
 }) {
-  const status = getAttendanceStatus(timeIn, timeOut);
+  const status = getAttendanceStatus(timeIn, timeOut, timeIn2, timeOut2);
   const config = statusConfig[status];
 
   return (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStudentDepartmentFilter, requireSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getTodayStart } from "@/lib/date-utils";
+import { getTodayStart, isTimedIn } from "@/lib/date-utils";
 import { resolveDepartmentScope } from "@/lib/department-scope";
 
 export async function GET(request: NextRequest) {
@@ -48,8 +48,10 @@ export async function GET(request: NextRequest) {
     ]);
 
     const presentToday = todayRecords.filter((r) => r.timeIn).length;
-    const stillIn = todayRecords.filter((r) => r.timeIn && !r.timeOut).length;
-    const completed = todayRecords.filter((r) => r.timeIn && r.timeOut).length;
+    const stillIn = todayRecords.filter((r) => isTimedIn(r)).length;
+    const completed = todayRecords.filter(
+      (r) => r.timeIn && r.timeOut && !isTimedIn(r)
+    ).length;
 
     return NextResponse.json({
       totalStudents,

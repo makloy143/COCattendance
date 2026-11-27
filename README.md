@@ -7,7 +7,7 @@ A modern admin web app for registering students, managing profile photos, and re
 - Admin login with secure session
 - Student registration with profile photo upload
 - Individual student profiles with edit and deactivate
-- Time in / time out recording (one record per student per day)
+- Time in / time out recording: up to two time ins and two time outs per student per day, with the day's duration totalled across both sessions
 - Dashboard with today's attendance stats
 - Searchable students list and attendance page
 - **Reports** — export attendance to Excel (.xls) or PDF with date filters

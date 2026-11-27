@@ -5,7 +5,7 @@ import type {
 import {
   addManilaDays,
   formatManilaDateInput,
-  getDurationMinutes,
+  getRecordMinutes,
   getManilaDayStart,
   getTodayStart,
 } from "@/lib/date-utils";
@@ -64,10 +64,8 @@ export function computeStudentAttendanceStats(
     StudentScheduleSlot,
     "dayOfWeek" | "startTime" | "endTime" | "isEnabled"
   >[],
-  attendanceRecords: Pick<
-    AttendanceRecord,
-    "date" | "timeIn" | "timeOut"
-  >[],
+  attendanceRecords: (Pick<AttendanceRecord, "date" | "timeIn" | "timeOut"> &
+    Partial<Pick<AttendanceRecord, "timeIn2" | "timeOut2">>)[],
   options?: {
     createdAt?: Date | string;
     now?: Date;
@@ -93,7 +91,7 @@ export function computeStudentAttendanceStats(
 
   for (const record of attendanceRecords) {
     attendanceByDate.set(formatManilaDateInput(record.date), record);
-    totalMinutes += getDurationMinutes(record.timeIn, record.timeOut);
+    totalMinutes += getRecordMinutes(record);
   }
 
   // A cleared day with no record is wiped clean: it is neither late nor absent.

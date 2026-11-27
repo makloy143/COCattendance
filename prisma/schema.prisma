@@ -126,6 +126,9 @@ model AttendanceRecord {
   date      DateTime
   timeIn    DateTime?
   timeOut   DateTime?
+  // Optional second session of the same day (for example after a break).
+  timeIn2   DateTime?
+  timeOut2  DateTime?
   createdAt DateTime  @default(now())
 
   @@unique([studentId, date])

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { StudentAvatar } from "@/components/student-avatar";
 import { AttendanceStatusBadge } from "@/components/attendance-status-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatTime } from "@/lib/date-utils";
+import { formatTimePair } from "@/lib/date-utils";
 
 type ScanResult = {
   student: {
@@ -21,6 +21,8 @@ type ScanResult = {
   record: {
     timeIn: string | null;
     timeOut: string | null;
+    timeIn2?: string | null;
+    timeOut2?: string | null;
   };
 };
 
@@ -242,11 +244,25 @@ export function QrScanner() {
                 {lastResult.message}
               </p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>In: {formatTime(lastResult.record.timeIn)}</span>
-                <span>Out: {formatTime(lastResult.record.timeOut)}</span>
+                <span>
+                  In:{" "}
+                  {formatTimePair(
+                    lastResult.record.timeIn,
+                    lastResult.record.timeIn2
+                  )}
+                </span>
+                <span>
+                  Out:{" "}
+                  {formatTimePair(
+                    lastResult.record.timeOut,
+                    lastResult.record.timeOut2
+                  )}
+                </span>
                 <AttendanceStatusBadge
                   timeIn={lastResult.record.timeIn}
                   timeOut={lastResult.record.timeOut}
+                  timeIn2={lastResult.record.timeIn2}
+                  timeOut2={lastResult.record.timeOut2}
                 />
               </div>
             </div>

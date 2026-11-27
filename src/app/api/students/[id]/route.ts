@@ -79,6 +79,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
           date: true,
           timeIn: true,
           timeOut: true,
+          timeIn2: true,
+          timeOut2: true,
         },
       }),
     ]);

@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/db";
 import {
   formatDate,
-  formatDuration,
+  formatRecordDuration,
   formatManilaDateInput,
-  formatTime,
+  formatTimePair,
   getManilaDayEnd,
   getManilaDayStart,
+  isTimedIn,
 } from "@/lib/date-utils";
 
 export type ReportFilters = {
@@ -36,9 +37,14 @@ const STATUS_LABELS = {
   complete: "Complete",
 } as const;
 
-function getStatus(timeIn: Date | null, timeOut: Date | null) {
-  if (!timeIn) return STATUS_LABELS.not_yet;
-  if (!timeOut) return STATUS_LABELS.in_only;
+function getStatus(record: {
+  timeIn: Date | null;
+  timeOut: Date | null;
+  timeIn2: Date | null;
+  timeOut2: Date | null;
+}) {
+  if (!record.timeIn) return STATUS_LABELS.not_yet;
+  if (isTimedIn(record)) return STATUS_LABELS.in_only;
   return STATUS_LABELS.complete;
 }
 
@@ -100,10 +106,11 @@ export async function fetchAttendanceReport(
     course: record.student.course ?? "",
     yearLevel: record.student.yearLevel ?? "",
     date: formatManilaDateInput(record.date),
-    timeIn: formatTime(record.timeIn),
-    timeOut: formatTime(record.timeOut),
-    duration: formatDuration(record.timeIn, record.timeOut),
-    status: getStatus(record.timeIn, record.timeOut),
+    // Both sessions of the day, e.g. "8:00 AM / 1:00 PM".
+    timeIn: formatTimePair(record.timeIn, record.timeIn2),
+    timeOut: formatTimePair(record.timeOut, record.timeOut2),
+    duration: formatRecordDuration(record),
+    status: getStatus(record),
   }));
 
   if (!filters.status || filters.status === "all") return rows;
@@ -179,8 +186,8 @@ export function buildPdfBuffer(rows: ReportRow[], filters: ReportFilters): Buffe
       `Period: ${formatDate(filters.from)} - ${formatDate(filters.to)}`,
       `Total records: ${rows.length}     Page ${page + 1} of ${pageCount}`,
       "",
-      "ID".padEnd(13) + "Name".padEnd(23) + "Date".padEnd(14) + "In".padEnd(10) + "Out".padEnd(10) + "Status",
-      "-".repeat(82),
+      "ID".padEnd(13) + "Name".padEnd(20) + "Date".padEnd(11) + "In".padEnd(20) + "Out".padEnd(20) + "Status",
+      "-".repeat(94),
     ];
 
     const pageRows = rows.slice(page * PDF_ROWS_PER_PAGE, (page + 1) * PDF_ROWS_PER_PAGE);
@@ -188,10 +195,11 @@ export function buildPdfBuffer(rows: ReportRow[], filters: ReportFilters): Buffe
       lines.push(
         [
           row.studentId.slice(0, 12).padEnd(13),
-          `${row.firstName} ${row.lastName}`.slice(0, 22).padEnd(23),
-          row.date.slice(0, 13).padEnd(14),
-          row.timeIn.slice(0, 9).padEnd(10),
-          row.timeOut.slice(0, 9).padEnd(10),
+          `${row.firstName} ${row.lastName}`.slice(0, 19).padEnd(20),
+          row.date.slice(0, 10).padEnd(11),
+          // Wide enough for two sessions: "12:00 PM / 12:30 PM".
+          row.timeIn.slice(0, 19).padEnd(20),
+          row.timeOut.slice(0, 19).padEnd(20),
           row.status.slice(0, 12),
         ].join("")
       );

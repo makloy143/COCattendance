@@ -34,7 +34,13 @@ import {
   REQUIRED_DUTY_HOURS,
   type AttendanceRate,
 } from "@/lib/attendance-stats";
-import { formatDate, formatDuration, formatTime, formatTotalHours } from "@/lib/date-utils";
+import {
+  formatDate,
+  formatRecordDuration,
+  formatTimePair,
+  formatTotalHours,
+} from "@/lib/date-utils";
+import { AttendanceTimeStack } from "@/components/attendance-time-stack";
 import {
   formatScheduleTime,
   getWeekdayLabel,
@@ -48,6 +54,8 @@ type AttendanceRecord = {
   date: string;
   timeIn: string | null;
   timeOut: string | null;
+  timeIn2: string | null;
+  timeOut2: string | null;
 };
 
 type StudentStats = {
@@ -291,6 +299,8 @@ export default function StudentProfilePage({
           studentId={student.id}
           timeIn={student.todayRecord?.timeIn}
           timeOut={student.todayRecord?.timeOut}
+          timeIn2={student.todayRecord?.timeIn2}
+          timeOut2={student.todayRecord?.timeOut2}
           onUpdate={() => loadStudent(studentId)}
           canReset={Boolean(student.canResetAttendance)}
         />
@@ -422,11 +432,19 @@ export default function StudentProfilePage({
                       </TableCell>
                     )}
                     <TableCell>{formatDate(record.date)}</TableCell>
-                    <TableCell>{formatTime(record.timeIn)}</TableCell>
-                    <TableCell>{formatTime(record.timeOut)}</TableCell>
                     <TableCell>
-                      {formatDuration(record.timeIn, record.timeOut)}
+                      <AttendanceTimeStack
+                        first={record.timeIn}
+                        second={record.timeIn2}
+                      />
                     </TableCell>
+                    <TableCell>
+                      <AttendanceTimeStack
+                        first={record.timeOut}
+                        second={record.timeOut2}
+                      />
+                    </TableCell>
+                    <TableCell>{formatRecordDuration(record)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -488,8 +506,9 @@ export default function StudentProfilePage({
                 >
                   <span className="font-medium">{formatDate(record.date)}</span>
                   <span className="text-muted-foreground">
-                    {formatTime(record.timeIn)} – {formatTime(record.timeOut)} ·{" "}
-                    {formatDuration(record.timeIn, record.timeOut)}
+                    {formatTimePair(record.timeIn, record.timeIn2)} –{" "}
+                    {formatTimePair(record.timeOut, record.timeOut2)} ·{" "}
+                    {formatRecordDuration(record)}
                   </span>
                 </li>
               ))}

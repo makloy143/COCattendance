@@ -2,15 +2,22 @@ import { prisma } from "@/lib/db";
 import { getTodayStart } from "@/lib/date-utils";
 
 const MIN_TIME_OUT_INTERVAL_MINUTES = 30;
+// A kiosk keeps reading the same face or QR code for a few seconds, so a scan
+// right after a time out must not start the second session by accident.
+const MIN_KIOSK_SECOND_TIME_IN_MINUTES = 5;
+
+type AttendanceRecordTimes = {
+  id: string;
+  studentId: string;
+  date: Date;
+  timeIn: Date | null;
+  timeOut: Date | null;
+  timeIn2: Date | null;
+  timeOut2: Date | null;
+};
 
 export type AttendanceResult = {
-  record: {
-    id: string;
-    studentId: string;
-    date: Date;
-    timeIn: Date | null;
-    timeOut: Date | null;
-  };
+  record: AttendanceRecordTimes;
   message: string;
   action: "timeIn" | "timeOut";
 };
@@ -22,6 +29,17 @@ type StudentAttendanceProfile = {
   lastName: string;
   photoUrl: string | null;
 };
+
+// A day allows two sessions, always in this order.
+type AttendanceStep = "timeIn" | "timeOut" | "timeIn2" | "timeOut2" | "done";
+
+function getNextStep(record: AttendanceRecordTimes | null): AttendanceStep {
+  if (!record?.timeIn) return "timeIn";
+  if (!record.timeOut) return "timeOut";
+  if (!record.timeIn2) return "timeIn2";
+  if (!record.timeOut2) return "timeOut2";
+  return "done";
+}
 
 function assertMinTimeOutInterval(timeIn: Date, now: Date) {
   const elapsedMinutes = (now.getTime() - timeIn.getTime()) / 60000;
@@ -36,78 +54,21 @@ function assertMinTimeOutInterval(timeIn: Date, now: Date) {
   }
 }
 
-async function recordAttendanceByStudentId(
-  studentDbId: string
-): Promise<AttendanceResult> {
-  const todayStart = getTodayStart();
-  const now = new Date();
+function assertKioskSecondTimeInGap(timeOut: Date, now: Date) {
+  const elapsedMinutes = (now.getTime() - timeOut.getTime()) / 60000;
 
-  const existing = await prisma.attendanceRecord.findUnique({
-    where: {
-      studentId_date: {
-        studentId: studentDbId,
-        date: todayStart,
-      },
-    },
-  });
-
-  if (!existing?.timeIn) {
-    const record = await prisma.attendanceRecord.upsert({
-      where: {
-        studentId_date: {
-          studentId: studentDbId,
-          date: todayStart,
-        },
-      },
-      update: { timeIn: now },
-      create: {
-        studentId: studentDbId,
-        date: todayStart,
-        timeIn: now,
-      },
-    });
-
-    return {
-      record,
-      message: "Time in recorded",
-      action: "timeIn",
-    };
+  if (elapsedMinutes < MIN_KIOSK_SECOND_TIME_IN_MINUTES) {
+    const remainingMinutes = Math.ceil(
+      MIN_KIOSK_SECOND_TIME_IN_MINUTES - elapsedMinutes
+    );
+    throw new Error(
+      `Time out already recorded. Please wait ${remainingMinutes} more minute${remainingMinutes === 1 ? "" : "s"} before timing in again.`
+    );
   }
-
-  if (!existing.timeOut) {
-    assertMinTimeOutInterval(existing.timeIn, now);
-
-    const record = await prisma.attendanceRecord.update({
-      where: { id: existing.id },
-      data: { timeOut: now },
-    });
-
-    return {
-      record,
-      message: "Time out recorded",
-      action: "timeOut",
-    };
-  }
-
-  throw new Error("Attendance already completed for today");
 }
 
-export async function recordAttendanceAction(
-  studentDbId: string,
-  action: "timeIn" | "timeOut"
-): Promise<AttendanceResult> {
-  const todayStart = getTodayStart();
-  const now = new Date();
-
-  const student = await prisma.student.findUnique({
-    where: { id: studentDbId, isActive: true },
-  });
-
-  if (!student) {
-    throw new Error("Student not found");
-  }
-
-  let record = await prisma.attendanceRecord.findUnique({
+function findTodayRecord(studentDbId: string, todayStart: Date) {
+  return prisma.attendanceRecord.findUnique({
     where: {
       studentId_date: {
         studentId: studentDbId,
@@ -115,13 +76,18 @@ export async function recordAttendanceAction(
       },
     },
   });
+}
 
-  if (action === "timeIn") {
-    if (record?.timeIn) {
-      throw new Error("Student already timed in today");
-    }
-
-    record = await prisma.attendanceRecord.upsert({
+/** Writes one step of the day. The caller has already checked it is allowed. */
+async function applyStep(
+  studentDbId: string,
+  todayStart: Date,
+  existing: AttendanceRecordTimes | null,
+  step: Exclude<AttendanceStep, "done">,
+  now: Date
+): Promise<AttendanceResult> {
+  if (step === "timeIn") {
+    const record = await prisma.attendanceRecord.upsert({
       where: {
         studentId_date: {
           studentId: studentDbId,
@@ -139,22 +105,98 @@ export async function recordAttendanceAction(
     return { record, message: "Time in recorded", action: "timeIn" };
   }
 
-  if (!record?.timeIn) {
+  if (!existing?.timeIn) {
     throw new Error("Student must time in first");
   }
 
-  if (record.timeOut) {
-    throw new Error("Student already timed out today");
+  if (step === "timeOut") {
+    assertMinTimeOutInterval(existing.timeIn, now);
+    const record = await prisma.attendanceRecord.update({
+      where: { id: existing.id },
+      data: { timeOut: now },
+    });
+    return { record, message: "Time out recorded", action: "timeOut" };
   }
 
-  assertMinTimeOutInterval(record.timeIn, now);
+  if (step === "timeIn2") {
+    const record = await prisma.attendanceRecord.update({
+      where: { id: existing.id },
+      data: { timeIn2: now },
+    });
+    return { record, message: "Second time in recorded", action: "timeIn" };
+  }
 
-  record = await prisma.attendanceRecord.update({
-    where: { id: record.id },
-    data: { timeOut: now },
+  if (!existing.timeIn2) {
+    throw new Error("Student must time in again first");
+  }
+
+  assertMinTimeOutInterval(existing.timeIn2, now);
+  const record = await prisma.attendanceRecord.update({
+    where: { id: existing.id },
+    data: { timeOut2: now },
+  });
+  return { record, message: "Second time out recorded", action: "timeOut" };
+}
+
+// Kiosk (QR / face): each scan simply takes the next step of the day.
+async function recordAttendanceByStudentId(
+  studentDbId: string
+): Promise<AttendanceResult> {
+  const todayStart = getTodayStart();
+  const now = new Date();
+
+  const existing = await findTodayRecord(studentDbId, todayStart);
+  const step = getNextStep(existing);
+
+  if (step === "done") {
+    throw new Error("Attendance already completed for today");
+  }
+
+  if (step === "timeIn2" && existing?.timeOut) {
+    assertKioskSecondTimeInGap(existing.timeOut, now);
+  }
+
+  return applyStep(studentDbId, todayStart, existing, step, now);
+}
+
+export async function recordAttendanceAction(
+  studentDbId: string,
+  action: "timeIn" | "timeOut"
+): Promise<AttendanceResult> {
+  const todayStart = getTodayStart();
+  const now = new Date();
+
+  const student = await prisma.student.findUnique({
+    where: { id: studentDbId, isActive: true },
   });
 
-  return { record, message: "Time out recorded", action: "timeOut" };
+  if (!student) {
+    throw new Error("Student not found");
+  }
+
+  const existing = await findTodayRecord(studentDbId, todayStart);
+  const step = getNextStep(existing);
+
+  if (action === "timeIn") {
+    if (step === "timeOut" || step === "timeOut2") {
+      throw new Error("Student is already timed in");
+    }
+    if (step === "done") {
+      throw new Error("Student already timed in twice today");
+    }
+    return applyStep(studentDbId, todayStart, existing, step, now);
+  }
+
+  if (step === "timeIn") {
+    throw new Error("Student must time in first");
+  }
+  if (step === "timeIn2") {
+    throw new Error("Student must time in again first");
+  }
+  if (step === "done") {
+    throw new Error("Student already timed out twice today");
+  }
+  return applyStep(studentDbId, todayStart, existing, step, now);
 }
 
 export async function recordAttendanceScan(qrToken: string): Promise<

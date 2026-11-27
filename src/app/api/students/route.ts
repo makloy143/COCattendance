@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
             date: true,
             timeIn: true,
             timeOut: true,
+            timeIn2: true,
+            timeOut2: true,
           },
         },
       },

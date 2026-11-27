@@ -22,7 +22,7 @@ import { prisma } from "@/lib/db";
 import { getDashboardAnalyticsData } from "@/lib/dashboard-analytics";
 import { resolveDepartmentScope } from "@/lib/department-scope";
 import { getDepartmentLabel } from "@/lib/departments";
-import { formatTime, getTodayStart } from "@/lib/date-utils";
+import { formatTimePair, getTodayStart, isTimedIn } from "@/lib/date-utils";
 import { getScheduleMonitoringData } from "@/lib/schedule-monitoring";
 import { getStudentAssignmentLabel } from "@/lib/student-assignment";
 
@@ -87,8 +87,10 @@ async function getDashboardData(departmentScope?: string | null) {
   ]);
 
   const presentToday = todayRecords.filter((r) => r.timeIn).length;
-  const stillIn = todayRecords.filter((r) => r.timeIn && !r.timeOut).length;
-  const completed = todayRecords.filter((r) => r.timeIn && r.timeOut).length;
+  const stillIn = todayRecords.filter((r) => isTimedIn(r)).length;
+  const completed = todayRecords.filter(
+    (r) => r.timeIn && r.timeOut && !isTimedIn(r)
+  ).length;
 
   return {
     totalStudents,
@@ -265,12 +267,14 @@ export default async function DashboardPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-sm sm:shrink-0 sm:justify-end sm:gap-3">
                     <span className="text-muted-foreground">
-                      In {formatTime(record.timeIn)} · Out{" "}
-                      {formatTime(record.timeOut)}
+                      In {formatTimePair(record.timeIn, record.timeIn2)} · Out{" "}
+                      {formatTimePair(record.timeOut, record.timeOut2)}
                     </span>
                     <AttendanceStatusBadge
                       timeIn={record.timeIn}
                       timeOut={record.timeOut}
+                      timeIn2={record.timeIn2}
+                      timeOut2={record.timeOut2}
                     />
                   </div>
                 </Link>

@@ -6,6 +6,7 @@ import {
   formatManilaDateInput,
   getManilaDayOfWeek,
   getTodayStart,
+  isTimedIn,
 } from "@/lib/date-utils";
 import { prisma } from "@/lib/db";
 import { getStudentAssignmentLabel } from "@/lib/student-assignment";
@@ -84,6 +85,8 @@ export async function getDashboardAnalyticsData(
       date: true,
       timeIn: true,
       timeOut: true,
+      timeIn2: true,
+      timeOut2: true,
       student: {
         select: {
           studentType: true,
@@ -111,7 +114,8 @@ export async function getDashboardAnalyticsData(
     const dateKey = formatManilaDateInput(record.date);
     const bucket = trendMap.get(dateKey);
     const hasTimeIn = Boolean(record.timeIn);
-    const hasTimeOut = Boolean(record.timeOut);
+    // Finished for the day: timed out and no second session still open.
+    const hasTimeOut = Boolean(record.timeOut) && !isTimedIn(record);
 
     if (bucket && hasTimeIn) {
       bucket.timedIn += 1;

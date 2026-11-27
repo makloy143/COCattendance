@@ -129,14 +129,50 @@ export function getDurationMinutes(
   return Math.max(0, Math.floor((end - start) / 60000));
 }
 
-export function getTotalMinutes(
-  records: {
-    timeIn: Date | string | null | undefined;
-    timeOut: Date | string | null | undefined;
-  }[]
+type TimeValue = Date | string | null | undefined;
+
+/** One day of attendance: a first session and an optional second one. */
+export type AttendanceTimes = {
+  timeIn?: TimeValue;
+  timeOut?: TimeValue;
+  timeIn2?: TimeValue;
+  timeOut2?: TimeValue;
+};
+
+/** Minutes worked in a day: both sessions added together. */
+export function getRecordMinutes(
+  record: AttendanceTimes | null | undefined
 ): number {
+  if (!record) return 0;
+  return (
+    getDurationMinutes(record.timeIn, record.timeOut) +
+    getDurationMinutes(record.timeIn2, record.timeOut2)
+  );
+}
+
+/** True while a session is open: timed in and not yet timed out. */
+export function isTimedIn(record: AttendanceTimes | null | undefined): boolean {
+  if (!record?.timeIn) return false;
+  if (!record.timeOut) return true;
+  return Boolean(record.timeIn2) && !record.timeOut2;
+}
+
+/** The day's total duration, or a dash while no session is finished. */
+export function formatRecordDuration(
+  record: AttendanceTimes | null | undefined
+): string {
+  if (!record?.timeIn || !record.timeOut) return "—";
+  return formatTotalHours(getRecordMinutes(record));
+}
+
+/** "8:00 AM", or "8:00 AM / 1:00 PM" when there is a second session. */
+export function formatTimePair(first: TimeValue, second: TimeValue): string {
+  return second ? `${formatTime(first)} / ${formatTime(second)}` : formatTime(first);
+}
+
+export function getTotalMinutes(records: AttendanceTimes[]): number {
   return records.reduce(
-    (total, record) => total + getDurationMinutes(record.timeIn, record.timeOut),
+    (total, record) => total + getRecordMinutes(record),
     0
   );
 }
