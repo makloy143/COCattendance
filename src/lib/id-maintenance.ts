@@ -679,6 +679,7 @@ export type IdReleaseRow = {
   idCardsUsed: number;
   slingsUsed: number;
   slingKind: IdSlingKind | null;
+  cardKind?: IdSlingKind | null;
   pvcCardName: string | null;
   pvcCardEnded: boolean;
 };
@@ -711,6 +712,7 @@ export function toIdReleaseRow(record: {
   idCardsUsed: number;
   slingsUsed: number;
   slingKind: IdSlingKind | null;
+  cardKind?: IdSlingKind | null;
   pvcCardName: string | null;
   pvcCardEnded: boolean;
   notes?: string | null;
@@ -734,6 +736,7 @@ export function toIdReleaseRow(record: {
     idCardsUsed: record.idCardsUsed,
     slingsUsed: record.slingsUsed,
     slingKind: record.slingKind,
+    cardKind: record.idCardsUsed > 0 ? (record.cardKind ?? "STUDENT") : null,
     pvcCardName: record.pvcCardName,
     pvcCardEnded: record.pvcCardEnded,
   };

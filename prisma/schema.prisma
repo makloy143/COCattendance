@@ -459,6 +459,8 @@ model IdReleaseEntry {
   pvcCardName     String?
   pvcCardEnded    Boolean         @default(false)
   idCardsUsed     Int             @default(0)
+  /// Who the ID card is for. Null on older records, which count as student cards.
+  cardKind        IdSlingKind?
   slingsUsed      Int             @default(0)
   slingKind       IdSlingKind?
   notes           String?

@@ -73,7 +73,7 @@ export default async function IdReportsPage({
         </div>
         <SimpleTable
           title="ID card releases"
-          headers={["Date", "Name", "ID #", "Status", "Category", "OR", "Amount", "Printer", "Printed by", "Released by", "Cards"]}
+          headers={["Date", "Name", "ID #", "Status", "Category", "OR", "Amount", "Printer", "Printed by", "Released by", "Card for", "Cards"]}
           rows={report.cardReleases.map((release) => [
             formatIdDate(release.transactionDate),
             release.personName,
@@ -85,6 +85,7 @@ export default async function IdReportsPage({
             release.printerUsed || "—",
             release.printedBy,
             release.releasedBy || "—",
+            release.cardKind === "EMPLOYEE" ? "Employee" : "Student",
             release.idCardsUsed,
           ])}
           empty="No ID card releases in this period."

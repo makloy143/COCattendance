@@ -580,6 +580,7 @@ export const idReleaseEntrySchema = z.object({
     .min(0, "Slings used cannot be negative")
     .max(100, "Slings used cannot be more than 100 on one record"),
   slingKind: z.enum(ID_SLING_KINDS).optional().or(z.literal("")),
+  cardKind: z.enum(ID_SLING_KINDS).optional().or(z.literal("")),
   notes: z.string().max(500).optional().or(z.literal("")),
   studentId: z.string().optional().or(z.literal("")),
 }).superRefine((data, ctx) => {
@@ -672,6 +673,7 @@ export const idReleaseEditSchema = z
     orNumber: z.string().trim().max(30, "OR number is too long").optional().default(""),
     amount: z.string().trim().max(12).optional().default(""),
     printerUsed: z.enum(ID_PRINTERS, { message: "Choose the printer used" }),
+    cardKind: z.enum(ID_SLING_KINDS).optional().default("STUDENT"),
   })
   .superRefine((data, ctx) => {
     if (Number.isNaN(new Date(`${data.transactionDate}T00:00:00Z`).getTime())) {

@@ -58,6 +58,7 @@ export function IdReleaseForm({
   const [pvcCardId, setPvcCardId] = useState("");
   const [slingsUsed, setSlingsUsed] = useState("1");
   const [slingKind, setSlingKind] = useState<IdSlingKind>("STUDENT");
+  const [cardKind, setCardKind] = useState<IdSlingKind>("STUDENT");
   const cardsUsed = Number(idCardsUsed) || 0;
   const selectedBoxId =
     pvcCardId && boxes.some((box) => box.id === pvcCardId)
@@ -88,6 +89,7 @@ export function IdReleaseForm({
           amount: status === "REPRINT" ? amount : "",
           printerUsed,
           idCardsUsed,
+          cardKind: cardsUsed > 0 ? cardKind : "",
           pvcCardId: cardsUsed > 0 ? selectedBoxId : "",
           slingsUsed,
           slingKind: Number(slingsUsed) > 0 ? slingKind : "",
@@ -262,6 +264,27 @@ export function IdReleaseForm({
         <div className="space-y-1.5">
           <Label htmlFor="idCardsUsed">ID cards used</Label>
           <Input id="idCardsUsed" inputMode="numeric" value={idCardsUsed} onChange={(event) => setIdCardsUsed(event.target.value)} required />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cardKind">ID card for</Label>
+          <Select
+            value={cardKind}
+            onValueChange={(value) => {
+              if (value === "STUDENT" || value === "EMPLOYEE") setCardKind(value);
+            }}
+            disabled={cardsUsed < 1}
+          >
+            <SelectTrigger id="cardKind" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ID_SLING_KINDS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {ID_SLING_KIND_LABELS[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="pvcCardId">PVC card used</Label>

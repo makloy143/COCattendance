@@ -456,6 +456,7 @@ export async function createIdReleaseEntry(input: {
   idCardsUsed: number;
   slingsUsed: number;
   slingKind?: IdSlingKind | "" | null;
+  cardKind?: IdSlingKind | "" | null;
   pvcCardId?: string | null;
   notes?: string | null;
   studentId?: string | null;
@@ -522,6 +523,8 @@ export async function createIdReleaseEntry(input: {
       pvcCardName: pvcCard?.name ?? null,
       pvcCardEnded: Boolean(pvcCard && input.idCardsUsed > 0 && input.idCardsUsed >= pvcCard.remaining),
       idCardsUsed: input.idCardsUsed,
+      cardKind:
+        input.idCardsUsed > 0 ? (input.cardKind === "EMPLOYEE" ? "EMPLOYEE" : "STUDENT") : null,
       slingsUsed: input.slingsUsed,
       slingKind: input.slingsUsed > 0 ? slingKind : null,
       notes: input.notes?.trim() || null,
@@ -585,6 +588,7 @@ export async function updateIdReleaseEntry(
     orNumber: string;
     amount: string;
     printerUsed: string;
+    cardKind: IdSlingKind;
   }
 ) {
   const entry = await prisma.idReleaseEntry.findUnique({ where: { id } });
@@ -610,6 +614,7 @@ export async function updateIdReleaseEntry(
       orNumber: paid ? input.orNumber : null,
       amount: paid ? input.amount : null,
       printerUsed: input.printerUsed,
+      ...(entry.idCardsUsed > 0 ? { cardKind: input.cardKind } : {}),
       ...(isOther
         ? { notes: input.otherReason }
         : entry.reason === ID_RELEASE_OTHER_CATEGORY
@@ -967,6 +972,8 @@ export async function listIdHistory(period: IdPeriod): Promise<IdHistoryEvent[]>
             release.orNumber ? ` · OR ${release.orNumber}` : ""
           }${release.amount != null ? ` · amount ${release.amount.toString()}` : ""}${
             release.printerUsed ? ` · ${release.printerUsed}` : ""
+          }${
+            release.cardKind === "EMPLOYEE" ? " · employee ID card" : ""
           }${
             release.pvcCardName
               ? ` · PVC ${release.pvcCardName}${release.pvcCardEnded ? " ended" : ""}`

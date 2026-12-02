@@ -148,6 +148,7 @@ export async function buildIdReportWorkbook(periodValue?: string | null) {
         "Printer",
         "Printed by",
         "Released by",
+        "Card for",
         "Cards",
       ],
       rows: report.cardReleases.map((release) => [
@@ -161,6 +162,7 @@ export async function buildIdReportWorkbook(periodValue?: string | null) {
         release.printerUsed ?? "",
         release.printedBy,
         release.releasedBy ?? "",
+        release.cardKind === "EMPLOYEE" ? "Employee" : "Student",
         release.idCardsUsed,
       ]),
     },

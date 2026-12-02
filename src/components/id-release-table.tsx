@@ -123,7 +123,12 @@ export function IdReleaseTable({
                     ? `${row.pvcCardName}${row.pvcCardEnded ? " · ended" : ""}`
                     : "—"}
                 </TableCell>
-                <TableCell className="tabular-nums">{row.idCardsUsed}</TableCell>
+                <TableCell className="tabular-nums">
+                  {row.idCardsUsed}
+                  {row.idCardsUsed > 0 && row.cardKind
+                    ? ` ${ID_SLING_KIND_LABELS[row.cardKind].toLowerCase()}`
+                    : ""}
+                </TableCell>
                 <TableCell className="tabular-nums">
                   {row.slingsUsed}
                   {row.slingsUsed > 0 && row.slingKind

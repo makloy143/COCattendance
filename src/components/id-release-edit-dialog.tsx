@@ -21,6 +21,8 @@ import {
   ID_RELEASE_OTHER_CATEGORY,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_RELEASE_STATUS_LABELS,
+  ID_SLING_KIND_LABELS,
+  ID_SLING_KINDS,
   ID_SLING_RELEASE_CATEGORIES,
   type IdReleaseRow,
 } from "@/lib/id-maintenance";
@@ -41,6 +43,7 @@ function initialForm(row: IdReleaseRow) {
     orNumber: row.orNumber,
     amount: row.amountInput,
     printerUsed: row.printerUsed || ID_PRINTERS[0],
+    cardKind: row.cardKind ?? "STUDENT",
   };
 }
 
@@ -175,6 +178,23 @@ export function IdReleaseEditButton({ row }: { row: IdReleaseRow }) {
                   ))}
                 </select>
               </div>
+              {row.idCardsUsed > 0 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor={`edit-${row.id}-cardKind`}>ID card for</Label>
+                  <select
+                    id={`edit-${row.id}-cardKind`}
+                    value={form.cardKind}
+                    onChange={(event) => set("cardKind", event.target.value)}
+                    className={SELECT_CLASS}
+                  >
+                    {ID_SLING_KINDS.map((value) => (
+                      <option key={value} value={value}>
+                        {ID_SLING_KIND_LABELS[value]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
               {text("printedBy", "Printed by", { maxLength: 200 })}
               {text("releasedBy", "Released by", { maxLength: 200 })}
             </div>
