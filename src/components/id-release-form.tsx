@@ -19,6 +19,7 @@ import {
   ID_PRINTERS,
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
+  idReleaseNeedsPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_STATUS_LABELS,
@@ -60,6 +61,7 @@ export function IdReleaseForm({
   const [slingKind, setSlingKind] = useState<IdSlingKind>("STUDENT");
   const [cardKind, setCardKind] = useState<IdSlingKind>("STUDENT");
   const cardsUsed = Number(idCardsUsed) || 0;
+  const needsPayment = idReleaseNeedsPayment(status, reason);
   const selectedBoxId =
     pvcCardId && boxes.some((box) => box.id === pvcCardId)
       ? pvcCardId
@@ -85,8 +87,8 @@ export function IdReleaseForm({
           notes: reason === ID_RELEASE_OTHER_CATEGORY ? otherReason : "",
           printedBy,
           releasedBy,
-          orNumber: status === "REPRINT" ? orNumber : "",
-          amount: status === "REPRINT" ? amount : "",
+          orNumber: needsPayment ? orNumber : "",
+          amount: needsPayment ? amount : "",
           printerUsed,
           idCardsUsed,
           cardKind: cardsUsed > 0 ? cardKind : "",
@@ -208,7 +210,7 @@ export function IdReleaseForm({
             />
           </div>
         ) : null}
-        {status === "REPRINT" ? (
+        {needsPayment ? (
           <>
             <div className="space-y-1.5">
               <Label htmlFor="orNumber">OR</Label>

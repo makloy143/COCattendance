@@ -4,6 +4,7 @@ import { getManilaDayStart } from "@/lib/date-utils";
 import {
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
+  idReleaseNeedsPayment,
   ID_SLING_RELEASE_CATEGORIES,
   IdStockError,
   buildCardBoxRows,
@@ -509,11 +510,11 @@ export async function createIdReleaseEntry(input: {
       printedBy: input.printedBy.trim(),
       releasedBy: input.releasedBy.trim(),
       orNumber:
-        input.status === "REPRINT" || (input.status === "SLING" && input.reason.trim() !== "NEW")
+        idReleaseNeedsPayment(input.status, input.reason.trim())
           ? input.orNumber?.trim() || null
           : null,
       amount:
-        (input.status === "REPRINT" || (input.status === "SLING" && input.reason.trim() !== "NEW")) &&
+        idReleaseNeedsPayment(input.status, input.reason.trim()) &&
         input.amount != null &&
         input.amount !== ""
           ? input.amount
@@ -550,9 +551,10 @@ export async function updateIdReleaseReason(id: string, reason: string, otherRea
         : "Choose an ID release category."
     );
   }
-  if (entry.status === "SLING" && next !== "NEW" && (!entry.orNumber || entry.amount == null)) {
+  const paid = idReleaseNeedsPayment(entry.status, next);
+  if (paid && (!entry.orNumber || entry.amount == null)) {
     throw new IdStockError(
-      "This category needs an OR number and amount. Remove this record and enter it again with them."
+      "This category needs an OR number and amount. Use Edit record to add them."
     );
   }
   const other = otherReason?.trim() ?? "";
@@ -563,6 +565,8 @@ export async function updateIdReleaseReason(id: string, reason: string, otherRea
     where: { id },
     data: {
       reason: next,
+      // A category with no payment drops any OR number and amount on the record.
+      ...(paid ? {} : { orNumber: null, amount: null }),
       // The typed reason belongs to Others only; leaving Others drops it.
       ...(next === ID_RELEASE_OTHER_CATEGORY
         ? { notes: other }
@@ -598,7 +602,7 @@ export async function updateIdReleaseEntry(
   if (entry.status === "SLING") {
     throw new IdStockError("Sling releases can't be edited here.");
   }
-  const paid = input.status === "REPRINT";
+  const paid = idReleaseNeedsPayment(input.status, input.reason);
   const isOther = input.reason === ID_RELEASE_OTHER_CATEGORY;
   return prisma.idReleaseEntry.update({
     where: { id },

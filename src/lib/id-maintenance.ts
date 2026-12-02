@@ -207,6 +207,15 @@ export function idReleaseReasonLabel(reason: string, notes?: string | null) {
   return reason === ID_RELEASE_OTHER_CATEGORY && detail ? `${reason}: ${detail}` : reason;
 }
 
+// Replacing an expired ID is free, so it has no OR number or amount.
+export const ID_RELEASE_FREE_REPRINT_CATEGORY = "EXPIRED ID";
+
+// Whether a release must carry an OR number and amount.
+export function idReleaseNeedsPayment(status: string, reason: string) {
+  if (status === "SLING") return slingReleaseNeedsPayment(reason);
+  return status === "REPRINT" && reason !== ID_RELEASE_FREE_REPRINT_CATEGORY;
+}
+
 export function slingReleaseNeedsPayment(reason: string) {
   return reason !== "NEW";
 }

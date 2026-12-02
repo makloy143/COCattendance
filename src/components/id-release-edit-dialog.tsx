@@ -19,6 +19,7 @@ import {
   ID_PRINTERS,
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
+  idReleaseNeedsPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_RELEASE_STATUS_LABELS,
   ID_SLING_KIND_LABELS,
@@ -52,7 +53,7 @@ export function IdReleaseEditButton({ row }: { row: IdReleaseRow }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => initialForm(row));
   const [saving, setSaving] = useState(false);
-  const isReprint = form.status === "REPRINT";
+  const isReprint = idReleaseNeedsPayment(form.status, form.reason);
   const isOther = form.reason === ID_RELEASE_OTHER_CATEGORY;
 
   function set(key: keyof typeof form, value: string) {

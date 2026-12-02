@@ -9,6 +9,7 @@ import {
   ID_RELEASE_CATEGORIES,
   ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_OTHER_CATEGORY,
+  idReleaseNeedsPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_RELEASE_CATEGORIES,
   ID_SURRENDER_PERSON_TYPES,
@@ -631,7 +632,7 @@ export const idReleaseEntrySchema = z.object({
       ctx.addIssue({ code: "custom", message: "Keep the reason under 200 characters", path: ["notes"] });
     }
   }
-  if (data.status === "REPRINT" || (data.status === "SLING" && data.reason !== "NEW")) {
+  if (idReleaseNeedsPayment(data.status, data.reason)) {
     if (!data.orNumber?.trim()) {
       ctx.addIssue({
         code: "custom",
@@ -682,7 +683,7 @@ export const idReleaseEditSchema = z
     if (data.reason === ID_RELEASE_OTHER_CATEGORY && !data.otherReason) {
       ctx.addIssue({ code: "custom", message: "Enter the reason", path: ["otherReason"] });
     }
-    if (data.status === "REPRINT") {
+    if (idReleaseNeedsPayment(data.status, data.reason)) {
       if (!data.orNumber) {
         ctx.addIssue({ code: "custom", message: "OR number is required", path: ["orNumber"] });
       }
