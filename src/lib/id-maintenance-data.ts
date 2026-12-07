@@ -663,8 +663,8 @@ export async function updateIdSlingReleaseEntry(
       // A sling release has no separate printer; both names are the releaser.
       printedBy: input.releasedBy,
       releasedBy: input.releasedBy,
-      orNumber: paid ? input.orNumber : null,
-      amount: paid ? input.amount : null,
+      orNumber: paid ? input.orNumber || null : null,
+      amount: paid ? input.amount || null : null,
       ...(isOther
         ? { notes: input.otherReason }
         : entry.reason === ID_RELEASE_OTHER_CATEGORY

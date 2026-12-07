@@ -217,14 +217,18 @@ export function idReleaseNeedsPayment(status: string, reason: string) {
   return status === "REPRINT" && reason !== ID_RELEASE_FREE_REPRINT_CATEGORY;
 }
 
-// Whether a release can carry an OR number and amount. A card released under
-// Others may have them or not, whether it is new or a reprint.
+// Whether a release can carry an OR number and amount. A card or sling
+// released under Others may have them or not.
 export function idReleaseTakesPayment(status: string, reason: string) {
-  if (status !== "SLING" && reason === ID_RELEASE_OTHER_CATEGORY) return true;
+  if (reason === ID_RELEASE_OTHER_CATEGORY) return true;
   return idReleaseNeedsPayment(status, reason);
 }
 
 export function slingReleaseNeedsPayment(reason: string) {
+  return reason !== "NEW" && reason !== ID_RELEASE_OTHER_CATEGORY;
+}
+
+export function slingReleaseTakesPayment(reason: string) {
   return reason !== "NEW";
 }
 

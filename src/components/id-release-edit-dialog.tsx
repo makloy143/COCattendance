@@ -21,6 +21,7 @@ import {
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
   idReleaseTakesPayment,
+  slingReleaseNeedsPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_RELEASE_STATUS_LABELS,
   ID_SLING_KIND_LABELS,
@@ -236,7 +237,8 @@ export function IdSlingReleaseEditButton({ row }: { row: IdReleaseRow }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => initialSlingForm(row));
   const [saving, setSaving] = useState(false);
-  const needsPayment = form.reason !== "NEW";
+  const needsPayment = slingReleaseNeedsPayment(form.reason);
+  const takesPayment = form.reason !== "NEW";
   const isOther = form.reason === ID_RELEASE_OTHER_CATEGORY;
 
   function set(key: keyof typeof form, value: string) {
@@ -330,8 +332,8 @@ export function IdSlingReleaseEditButton({ row }: { row: IdReleaseRow }) {
               {isOther
                 ? text("otherReason", "Reason", { maxLength: ID_RELEASE_OTHER_REASON_MAX })
                 : null}
-              {needsPayment ? text("orNumber", "OR", { inputMode: "numeric", maxLength: 30 }) : null}
-              {needsPayment ? text("amount", "Amount", { inputMode: "decimal", maxLength: 12 }) : null}
+              {takesPayment ? text("orNumber", needsPayment ? "OR" : "OR (optional)", { inputMode: "numeric", maxLength: 30, required: needsPayment }) : null}
+              {takesPayment ? text("amount", needsPayment ? "Amount" : "Amount (optional)", { inputMode: "decimal", maxLength: 12, required: needsPayment }) : null}
               {text("releasedBy", "Released by", { maxLength: 200 })}
             </div>
             <DialogFooter>

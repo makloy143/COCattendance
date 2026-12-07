@@ -22,6 +22,7 @@ import {
   ID_SLING_KIND_LABELS,
   ID_SLING_KINDS,
   slingReleaseNeedsPayment,
+  slingReleaseTakesPayment,
   type IdSlingKind,
 } from "@/lib/id-maintenance";
 
@@ -47,6 +48,7 @@ export function IdSlingReleaseForm({
   const [slingsUsed, setSlingsUsed] = useState("1");
   const [slingKind, setSlingKind] = useState<IdSlingKind>("STUDENT");
   const needsPayment = slingReleaseNeedsPayment(reason);
+  const takesPayment = slingReleaseTakesPayment(reason);
   const remaining = slingKind === "EMPLOYEE" ? employeeRemaining : studentRemaining;
 
   async function handleSubmit(event: React.FormEvent) {
@@ -66,8 +68,8 @@ export function IdSlingReleaseForm({
           notes: reason === ID_RELEASE_OTHER_CATEGORY ? otherReason : "",
           printedBy: releasedBy,
           releasedBy,
-          orNumber: needsPayment ? orNumber : "",
-          amount: needsPayment ? amount : "",
+          orNumber: takesPayment ? orNumber : "",
+          amount: takesPayment ? amount : "",
           idCardsUsed: 0,
           pvcCardId: "",
           slingsUsed,
@@ -163,28 +165,28 @@ export function IdSlingReleaseForm({
             />
           </div>
         ) : null}
-        {needsPayment ? (
+        {takesPayment ? (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="slingOrNumber">OR</Label>
+              <Label htmlFor="slingOrNumber">{needsPayment ? "OR" : "OR (optional)"}</Label>
               <Input
                 id="slingOrNumber"
                 inputMode="numeric"
                 placeholder="43186"
                 value={orNumber}
                 onChange={(event) => setOrNumber(event.target.value)}
-                required
+                required={needsPayment}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="slingAmount">Amount</Label>
+              <Label htmlFor="slingAmount">{needsPayment ? "Amount" : "Amount (optional)"}</Label>
               <Input
                 id="slingAmount"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                required
+                required={needsPayment}
               />
             </div>
           </>

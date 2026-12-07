@@ -11,6 +11,7 @@ import {
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
   idReleaseTakesPayment,
+  slingReleaseNeedsPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_RELEASE_CATEGORIES,
   ID_SURRENDER_PERSON_TYPES,
@@ -731,13 +732,18 @@ export const idSlingReleaseEditSchema = z
     if (data.reason === ID_RELEASE_OTHER_CATEGORY && !data.otherReason) {
       ctx.addIssue({ code: "custom", message: "Enter the reason", path: ["otherReason"] });
     }
-    if (data.reason !== "NEW") {
+    if (slingReleaseNeedsPayment(data.reason)) {
       if (!data.orNumber) {
         ctx.addIssue({ code: "custom", message: "OR number is required", path: ["orNumber"] });
       }
       const amount = Number(data.amount);
       if (data.amount === "" || !Number.isFinite(amount) || amount < 0) {
         ctx.addIssue({ code: "custom", message: "Amount is required", path: ["amount"] });
+      }
+    } else if (data.reason !== "NEW" && data.amount !== "") {
+      const amount = Number(data.amount);
+      if (!Number.isFinite(amount) || amount < 0) {
+        ctx.addIssue({ code: "custom", message: "Enter a valid amount", path: ["amount"] });
       }
     }
   });
