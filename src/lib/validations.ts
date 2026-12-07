@@ -10,6 +10,7 @@ import {
   ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
+  idReleaseTakesPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_SLING_RELEASE_CATEGORIES,
   ID_SURRENDER_PERSON_TYPES,
@@ -648,6 +649,15 @@ export const idReleaseEntrySchema = z.object({
         path: ["amount"],
       });
     }
+  } else if (
+    idReleaseTakesPayment(data.status, data.reason) &&
+    data.amount != null &&
+    data.amount !== ""
+  ) {
+    const amount = Number(data.amount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid amount", path: ["amount"] });
+    }
   }
   if (data.status !== "SLING" && !(ID_PRINTERS as readonly string[]).includes(data.printerUsed ?? "")) {
     ctx.addIssue({
@@ -690,6 +700,11 @@ export const idReleaseEditSchema = z
       const amount = Number(data.amount);
       if (data.amount === "" || !Number.isFinite(amount) || amount < 0) {
         ctx.addIssue({ code: "custom", message: "Amount is required", path: ["amount"] });
+      }
+    } else if (idReleaseTakesPayment(data.status, data.reason) && data.amount !== "") {
+      const amount = Number(data.amount);
+      if (!Number.isFinite(amount) || amount < 0) {
+        ctx.addIssue({ code: "custom", message: "Enter a valid amount", path: ["amount"] });
       }
     }
   });

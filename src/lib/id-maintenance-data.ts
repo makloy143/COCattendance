@@ -5,6 +5,7 @@ import {
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
+  idReleaseTakesPayment,
   ID_SLING_RELEASE_CATEGORIES,
   IdStockError,
   buildCardBoxRows,
@@ -510,11 +511,11 @@ export async function createIdReleaseEntry(input: {
       printedBy: input.printedBy.trim(),
       releasedBy: input.releasedBy.trim(),
       orNumber:
-        idReleaseNeedsPayment(input.status, input.reason.trim())
+        idReleaseTakesPayment(input.status, input.reason.trim())
           ? input.orNumber?.trim() || null
           : null,
       amount:
-        idReleaseNeedsPayment(input.status, input.reason.trim()) &&
+        idReleaseTakesPayment(input.status, input.reason.trim()) &&
         input.amount != null &&
         input.amount !== ""
           ? input.amount
@@ -566,7 +567,7 @@ export async function updateIdReleaseReason(id: string, reason: string, otherRea
     data: {
       reason: next,
       // A category with no payment drops any OR number and amount on the record.
-      ...(paid ? {} : { orNumber: null, amount: null }),
+      ...(idReleaseTakesPayment(entry.status, next) ? {} : { orNumber: null, amount: null }),
       // The typed reason belongs to Others only; leaving Others drops it.
       ...(next === ID_RELEASE_OTHER_CATEGORY
         ? { notes: other }
@@ -602,7 +603,7 @@ export async function updateIdReleaseEntry(
   if (entry.status === "SLING") {
     throw new IdStockError("Sling releases can't be edited here.");
   }
-  const paid = idReleaseNeedsPayment(input.status, input.reason);
+  const paid = idReleaseTakesPayment(input.status, input.reason);
   const isOther = input.reason === ID_RELEASE_OTHER_CATEGORY;
   return prisma.idReleaseEntry.update({
     where: { id },
@@ -615,8 +616,8 @@ export async function updateIdReleaseEntry(
       reason: input.reason,
       printedBy: input.printedBy,
       releasedBy: input.releasedBy,
-      orNumber: paid ? input.orNumber : null,
-      amount: paid ? input.amount : null,
+      orNumber: paid ? input.orNumber || null : null,
+      amount: paid ? input.amount || null : null,
       printerUsed: input.printerUsed,
       ...(entry.idCardsUsed > 0 ? { cardKind: input.cardKind } : {}),
       ...(isOther

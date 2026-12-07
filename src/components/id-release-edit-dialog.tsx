@@ -20,6 +20,7 @@ import {
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
+  idReleaseTakesPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_RELEASE_STATUS_LABELS,
   ID_SLING_KIND_LABELS,
@@ -53,7 +54,8 @@ export function IdReleaseEditButton({ row }: { row: IdReleaseRow }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => initialForm(row));
   const [saving, setSaving] = useState(false);
-  const isReprint = idReleaseNeedsPayment(form.status, form.reason);
+  const needsPayment = idReleaseNeedsPayment(form.status, form.reason);
+  const takesPayment = idReleaseTakesPayment(form.status, form.reason);
   const isOther = form.reason === ID_RELEASE_OTHER_CATEGORY;
 
   function set(key: keyof typeof form, value: string) {
@@ -162,8 +164,8 @@ export function IdReleaseEditButton({ row }: { row: IdReleaseRow }) {
               {isOther
                 ? text("otherReason", "Reason", { maxLength: ID_RELEASE_OTHER_REASON_MAX })
                 : null}
-              {isReprint ? text("orNumber", "OR", { inputMode: "numeric", maxLength: 30 }) : null}
-              {isReprint ? text("amount", "Amount", { inputMode: "decimal", maxLength: 12 }) : null}
+              {takesPayment ? text("orNumber", needsPayment ? "OR" : "OR (optional)", { inputMode: "numeric", maxLength: 30, required: needsPayment }) : null}
+              {takesPayment ? text("amount", needsPayment ? "Amount" : "Amount (optional)", { inputMode: "decimal", maxLength: 12, required: needsPayment }) : null}
               <div className="space-y-1.5">
                 <Label htmlFor={`edit-${row.id}-printer`}>Printer</Label>
                 <select

@@ -20,6 +20,7 @@ import {
   ID_RELEASE_CATEGORIES,
   ID_RELEASE_OTHER_CATEGORY,
   idReleaseNeedsPayment,
+  idReleaseTakesPayment,
   ID_RELEASE_OTHER_REASON_MAX,
   ID_CARD_RELEASE_STATUSES,
   ID_RELEASE_STATUS_LABELS,
@@ -62,6 +63,7 @@ export function IdReleaseForm({
   const [cardKind, setCardKind] = useState<IdSlingKind>("STUDENT");
   const cardsUsed = Number(idCardsUsed) || 0;
   const needsPayment = idReleaseNeedsPayment(status, reason);
+  const takesPayment = idReleaseTakesPayment(status, reason);
   const selectedBoxId =
     pvcCardId && boxes.some((box) => box.id === pvcCardId)
       ? pvcCardId
@@ -87,8 +89,8 @@ export function IdReleaseForm({
           notes: reason === ID_RELEASE_OTHER_CATEGORY ? otherReason : "",
           printedBy,
           releasedBy,
-          orNumber: needsPayment ? orNumber : "",
-          amount: needsPayment ? amount : "",
+          orNumber: takesPayment ? orNumber : "",
+          amount: takesPayment ? amount : "",
           printerUsed,
           idCardsUsed,
           cardKind: cardsUsed > 0 ? cardKind : "",
@@ -210,28 +212,28 @@ export function IdReleaseForm({
             />
           </div>
         ) : null}
-        {needsPayment ? (
+        {takesPayment ? (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="orNumber">OR</Label>
+              <Label htmlFor="orNumber">{needsPayment ? "OR" : "OR (optional)"}</Label>
               <Input
                 id="orNumber"
                 inputMode="numeric"
                 placeholder="43186"
                 value={orNumber}
                 onChange={(event) => setOrNumber(event.target.value)}
-                required
+                required={needsPayment}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="amount">Amount</Label>
+              <Label htmlFor="amount">{needsPayment ? "Amount" : "Amount (optional)"}</Label>
               <Input
                 id="amount"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                required
+                required={needsPayment}
               />
             </div>
           </>
